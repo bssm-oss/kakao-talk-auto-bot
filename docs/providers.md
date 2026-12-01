@@ -22,7 +22,9 @@
 - 출력 제한은 `max_completion_tokens` 로 보내며 `max_tokens` 는 보내지 않습니다.
 - HTTPS 만 허용합니다(로컬 테스트용 127.0.0.1/localhost 예외). 아니면 `insecure endpoint` 오류입니다.
 - API 키는 `Authorization: Bearer` 헤더로만 보내고, 오류 문구와 로그에 남기지 않습니다. HTTP 오류는 `http <코드>` 로만 보고하며 응답 본문은 담지 않습니다.
-- 아직 답장 경로에 연결되어 있지 않습니다. 사용자가 고를 수 있게 하는 연결은 다음 PR 입니다.
+- **고르는 법**: `RemoteProvider.Settings`(type `local`/`hive`, 모델, API 키)를 `RemoteProviderPrefs` 에 저장합니다. 고르는 화면은 다음 PR 이고, 지금은 저장소만 있습니다. Hive 는 type 이 `hive` 이고 키가 비어 있지 않을 때만 켜집니다(`usesHive`).
+- **Hive 면 로컬 모델을 로드하지 않습니다.** 규칙 기반 즉답 처리 뒤 프롬프트를 한 번만 보내고(`max_completion_tokens` 80), 받은 답은 규칙 기반 후보와 함께 기존 품질 게이트(`ReplyQualityEvaluator`)로 고릅니다. 실패하면 `Hive 응답 실패: <원인>` 으로 기록하고 로그에 키를 남기지 않습니다. type 이 `local` 이면 기존 동작 그대로입니다.
+- **키는 `RemoteProviderPrefs` 에만 저장**하며 `backup_rules.xml`, `data_extraction_rules.xml`(cloud-backup, device-transfer)에서 제외해 백업·기기 이전에 실리지 않습니다.
 
 ## 지원하지 않는 경로
 

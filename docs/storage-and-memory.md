@@ -8,6 +8,7 @@
 - `StyleProfilePrefs` SharedPreferences : 학습된 사용자/방 말투 사용 여부와 수동 수정값
 - `ReplyStatsPrefs` SharedPreferences : 수신/전송/스킵/실패 누적 횟수와 실패/스킵 원인별 카운트
 - `ReplyCandidateStatsPrefs` SharedPreferences : 후보 응답 lane 별 생성/선택/빈 응답/저품질/latency 누적 집계. 프롬프트, 원문 응답, 방 이름, 발화자는 저장하지 않습니다.
+- `RemoteProviderPrefs` SharedPreferences : 답장 공급자 선택(local/hive), Hive 모델, Hive API 키. 키가 들어 있어 백업·기기 이전에서 제외합니다.
 - `redact_log_copies` SharedPreferences 값 : 로그 복사 시 방 이름, 발화자, 메시지 본문을 가릴지 여부. 기본값은 켜짐입니다. 사용자가 이 값을 끄고 원본 로그를 복사하면 원본 로그에 대화 정보가 그대로 포함될 수 있다는 경고와 별도 원본 복사 버튼 문구를 표시합니다.
 - `logs/app.log` : 최근 로그. 기본 보관 한도는 최근 100줄이며, 로그 파일 수정 시각이 7일을 넘으면 다음 로그 append/read 시 자동 삭제합니다.
 
