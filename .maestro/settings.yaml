@@ -13,7 +13,7 @@ appId: com.example.kakaotalkautobot
     direction: DOWN
 - assertVisible: "응답 엔진"
 - assertVisible: "로컬 응답 엔진"
-- assertVisible: "Gemma 4 로컬 모델만 사용합니다."
+- assertVisible: "Gemma 4 로컬 모델만 사용합니다.*"
 - scrollUntilVisible:
     element:
       text: "현재 메시지, 사용자 예시, 방별 말투, 최근 대화, 방 메모, 자동 메모리 요약을 함께 참고해 답장합니다."

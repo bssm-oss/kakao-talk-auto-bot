@@ -63,6 +63,16 @@ UI 흐름을 바꿨다면 아래도 같이 확인합니다.
 maestro test .maestro
 ```
 
+창 없는(헤드리스) 에뮬레이터에서도 같은 흐름을 돌릴 수 있습니다. 화면 아래쪽 카드는 기기 화면 크기에 따라 처음에 안 보일 수 있으므로, 시나리오는 아래 카드를 확인하기 전에 `scrollUntilVisible` 로 내려갑니다. 실행 중 바뀌는 버튼 글자(예: 수동 수정값이 없을 때 `수정 없음` 으로 바뀌는 `수정 초기화` 버튼)는 글자 대신 `id` 로 확인합니다.
+
+```bash
+emulator -avd <AVD 이름> -no-window -no-audio -no-boot-anim &
+adb wait-for-device
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+maestro test .maestro
+```
+
 ## 단위 테스트 범위
 
 - JSON 직렬화/역직렬화

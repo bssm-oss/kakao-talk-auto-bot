@@ -9,13 +9,31 @@ appId: com.example.kakaotalkautobot
 - inputText: "test-room"
 - tapOn:
     id: "btn_add_room"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "test-room"
+    direction: DOWN
 - assertVisible: "test-room"
 - tapOn: "test-room"
 - assertVisible: "방 메모리 편집"
 - assertVisible: "방 메모리"
 - assertVisible: "수동 방 말투"
+- scrollUntilVisible:
+    element:
+      text: "학습된 방 말투 사용"
+    direction: DOWN
 - assertVisible: "학습된 방 말투 사용"
-- assertVisible: "수정 초기화"
+- scrollUntilVisible:
+    element:
+      id: "btn_reset_learned_room_style"
+    direction: DOWN
+- assertVisible:
+    id: "btn_reset_learned_room_style"
+- scrollUntilVisible:
+    element:
+      text: "학습 원본 삭제"
+    direction: DOWN
 - assertVisible: "학습 원본 삭제"
 - pressKey: back
 - assertVisible: "대상 방 관리"
