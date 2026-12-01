@@ -17,3 +17,6 @@ local.properties
 .env
 .kotlin/
 .tmp-gemma/
+
+out/
+*.kakao.csv
