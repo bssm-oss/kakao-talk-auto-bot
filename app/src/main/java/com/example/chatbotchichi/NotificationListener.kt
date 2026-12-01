@@ -10,8 +10,14 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.content.ContextCompat
+import java.io.File
+import java.util.concurrent.Executors
 
 class NotificationListener : NotificationListenerService() {
+    companion object {
+        private val extractExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "memory-extract").apply { isDaemon = true } }
+    }
+
     private val processedNotifications = mutableMapOf<String, Long>()
 
     internal data class IncomingHandlingPlan(
@@ -111,6 +117,7 @@ class NotificationListener : NotificationListenerService() {
         if (handlingPlan.shouldCapture) {
             AppSettings.ensureRoomTargetExists(this, room, enabled = false)
             RoomStore.recordIncoming(this, room, sender, msg)
+            extractMemoryInBackground(room)
         }
         UiLogger.log(
             this,
@@ -135,6 +142,27 @@ class NotificationListener : NotificationListenerService() {
             return
         }
         AutoReplyEngine.onIncoming(this, room, msg, sender, isGroupChat, replier, roomConfig)
+    }
+
+    private fun extractMemoryInBackground(room: String) {
+        val settings = RemoteProvider.load(this)
+        if (!settings.usesHive) return
+        val files = filesDir
+        extractExecutor.execute {
+            try {
+                val added = MemoryExtractor.run(
+                    File(files, MessageLog.DIR_NAME),
+                    File(files, MemoryStore.DIR_NAME),
+                    File(files, "memory_extract_state.json"),
+                    room
+                ) { prompt ->
+                    HiveClient.complete(HiveClient.DEFAULT_ENDPOINT, settings.hiveApiKey, settings.hiveModel, prompt, 300).text
+                }
+                if (added > 0) Log.d("AutoReply-Memory", "기억 자동 추가 $added 개")
+            } catch (error: Throwable) {
+                Log.e("AutoReply-Memory", "기억 추출 실패", error)
+            }
+        }
     }
 
     internal fun incomingHandlingPlan(
