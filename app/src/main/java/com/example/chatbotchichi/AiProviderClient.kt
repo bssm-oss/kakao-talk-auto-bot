@@ -6,10 +6,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import java.io.File
 
 object AiProviderClient {
     private const val TAG = "AiProviderClient"
     internal const val HIVE_MAX_TOKENS = 80
+    internal const val PRIMARY_MEMORY_LIMIT = 300
+    internal const val HIVE_MEMORY_LIMIT = 800
     private const val PRIMARY_HISTORY_LIMIT = 8
     private const val PRIMARY_PERSONA_LIMIT = PersonaResolver.PERSONA_TEXT_LIMIT
     private const val PRIMARY_ROOM_MEMORY_LIMIT = 320
@@ -100,7 +103,8 @@ object AiProviderClient {
         return try {
             val aiConfig = AppSettings.getAiConfig(context)
             val styleGuide = StyleProfileStore.buildPromptStyleGuide(context, aiConfig, config, room, history)
-            val prompt = buildPrompt(config, room, sender, normalizedMessage, history, styleGuide)
+            val memoryBlock = memoryBlockFor(File(context.filesDir, MemoryStore.DIR_NAME), room, sender, usesHive = false)
+            val prompt = buildPrompt(config, room, sender, normalizedMessage, history, styleGuide, memoryBlock)
             Log.d(TAG, "Prompt length: ${prompt.length} chars, judgeMode=$judgeMode")
             Log.d(TAG, "Config: persona=${config.persona.take(30)}, roomMemory=${config.roomMemory.take(30)}, replyMode=${config.replyMode}")
 
@@ -150,7 +154,8 @@ object AiProviderClient {
         return try {
             val aiConfig = AppSettings.getAiConfig(context)
             val styleGuide = StyleProfileStore.buildPromptStyleGuide(context, aiConfig, config, room, history)
-            val prompt = buildPrompt(config, room, sender, message, history, styleGuide)
+            val memoryBlock = memoryBlockFor(File(context.filesDir, MemoryStore.DIR_NAME), room, sender, usesHive = true)
+            val prompt = buildPrompt(config, room, sender, message, history, styleGuide, memoryBlock, HIVE_MEMORY_LIMIT)
             val (remote, error) = generateRemoteCandidates(prompt, config, message, history, settings)
             val priors = ReplyCandidateStatsStore.snapshot(context).selectionPriors()
             val selection = ReplyQualityEvaluator.dedupeCandidates(deterministicCandidates + remote)
@@ -225,13 +230,21 @@ object AiProviderClient {
         return false
     }
 
+    internal fun memoryBudget(usesHive: Boolean): Int =
+        if (usesHive) HIVE_MEMORY_LIMIT else PRIMARY_MEMORY_LIMIT
+
+    internal fun memoryBlockFor(dir: File, room: String, sender: String, usesHive: Boolean): String =
+        runCatching { MemoryStore.forPrompt(dir, room, sender, memoryBudget(usesHive)) }.getOrDefault("")
+
     internal fun buildPrompt(
         config: AutoReplyConfig,
         room: String,
         sender: String,
         message: String,
         history: List<RoomHistoryMessage>,
-        styleGuide: String = ""
+        styleGuide: String = "",
+        memoryBlock: String = "",
+        memoryLimit: Int = PRIMARY_MEMORY_LIMIT
     ): String {
         return buildString {
             append("너는 카카오톡 자동 응답 도우미다. 아래 규칙을 따른다:\n")
@@ -254,6 +267,11 @@ object AiProviderClient {
             if (config.persona.isNotBlank()) {
                 append("페르소나:\n")
                 append(config.persona.take(PRIMARY_PERSONA_LIMIT))
+                append("\n")
+            }
+
+            if (memoryBlock.isNotBlank()) {
+                append(memoryBlock.take(memoryLimit))
                 append("\n")
             }
 
