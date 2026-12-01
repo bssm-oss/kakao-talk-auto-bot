@@ -13,6 +13,7 @@ object AppSettings {
     private const val KEY_DISPLAY_NAME = "display_name"
     private const val KEY_PERSONA = "persona"
     private const val KEY_PERSONA_EXAMPLES = "persona_examples"
+    private const val KEY_DEFAULT_PERSONA_ID = "default_persona_id"
     private const val KEY_PROVIDER = "provider"
     private const val KEY_API_KEY_MODE = "api_key_mode"
     private const val KEY_API_KEY = "api_key"
@@ -35,7 +36,8 @@ object AppSettings {
         val apiKeyMode: String,
         val apiKey: String,
         val replyMode: String,
-        val triggerMode: String
+        val triggerMode: String,
+        val defaultPersonaId: String = ""
     )
 
     data class RoomTarget(
@@ -131,7 +133,8 @@ object AppSettings {
             apiKeyMode = "불필요",
             apiKey = "",
             replyMode = prefs.getString(KEY_REPLY_MODE, "간결하게") ?: "간결하게",
-            triggerMode = prefs.getString(KEY_TRIGGER_MODE, "AI가 판단") ?: "AI가 판단"
+            triggerMode = prefs.getString(KEY_TRIGGER_MODE, "AI가 판단") ?: "AI가 판단",
+            defaultPersonaId = prefs.getString(KEY_DEFAULT_PERSONA_ID, "") ?: ""
         )
     }
 
@@ -147,6 +150,7 @@ object AppSettings {
             .putString(KEY_API_KEY, "")
             .putString(KEY_REPLY_MODE, config.replyMode)
             .putString(KEY_TRIGGER_MODE, config.triggerMode)
+            .putString(KEY_DEFAULT_PERSONA_ID, config.defaultPersonaId)
             .apply()
     }
 

@@ -117,7 +117,13 @@ object StyleProfileStore {
 
         return composePromptStyleGuide(
             StyleGuideParts(
-                personaExamples = aiConfig.personaExamples,
+                personaExamples = PersonaResolver.examplesText(
+                    aiConfig.personaExamples,
+                    PersonaResolver.resolvePack(
+                        PersonaResolver.effectivePersonaId(config.personaId, aiConfig.defaultPersonaId),
+                        PersonaRepository.builtins(context)
+                    )
+                ),
                 manualRoomStyle = config.roomStyle,
                 learnedUserStyle = learnedUserState.effective,
                 learnedRoomStyle = learnedRoomState.effective,

@@ -24,6 +24,7 @@ data class AutoReplyConfig(
     val replyEnabled: Boolean = true,
     val replyMode: String = "provider",
     val persona: String = "친절하고 간결한 카카오톡 자동응답 도우미",
+    val personaId: String = "",
     val roomMemory: String = "",
     val roomStyle: String = "",
     val allowedSenders: List<String> = emptyList(),
@@ -66,6 +67,7 @@ object AutoReplyJson {
             replyEnabled = json.optBoolean("replyEnabled", true),
             replyMode = json.optString("replyMode", "provider"),
             persona = json.optString("persona", defaultConfig(name).persona),
+            personaId = json.optString("personaId", ""),
             roomMemory = json.optString("roomMemory", ""),
             roomStyle = json.optString("roomStyle", ""),
             allowedSenders = json.optJSONArray("allowedSenders").toStringList(),
@@ -95,6 +97,7 @@ object AutoReplyJson {
             .put("replyEnabled", config.replyEnabled)
             .put("replyMode", config.replyMode)
             .put("persona", config.persona)
+            .put("personaId", config.personaId)
             .put("roomMemory", config.roomMemory)
             .put("roomStyle", config.roomStyle)
             .put("allowedSenders", JSONArray(config.allowedSenders))

@@ -51,6 +51,7 @@ object BotManager {
             .filter { roomMatches(it.roomPattern, room) }
             .filter { senderAllowed(it, sender) }
             .firstOrNull()
+            ?.let { withGlobalPersona(context, it, room) }
             ?: run {
                 // If no specific room config found, check "all rooms" setting
                 if (AppSettings.isAllRoomsEnabled(context)) {
@@ -61,6 +62,12 @@ object BotManager {
                 }
             }
         return roomConfig
+    }
+
+    private fun withGlobalPersona(context: Context, config: AutoReplyConfig, room: String): AutoReplyConfig {
+        val ai = AppSettings.getAiConfig(context)
+        val normalizedRoom = room.trim().ifBlank { config.roomPattern }
+        return config.copy(persona = buildPersonaText(context, config, ai, normalizedRoom, toneGuideFor(ai)))
     }
 
     fun findMatchingConfig(context: Context, room: String, sender: String, message: String, isGroupChat: Boolean): AutoReplyConfig? {
@@ -169,32 +176,39 @@ object BotManager {
         }
     }
 
+    private fun toneGuideFor(ai: AppSettings.AiConfig): String = when (ai.replyMode) {
+        "간결하게" -> "한두 문장으로 짧고 자연스럽게 답해라."
+        "조금 더 자세히" -> "필요한 맥락을 조금 더 붙여 설명하되 장황하지 않게 답해라."
+        else -> "짧고 균형 있게 답해라."
+    }
+
+    private fun buildPersonaText(
+        context: Context,
+        config: AutoReplyConfig,
+        ai: AppSettings.AiConfig,
+        room: String,
+        toneGuide: String
+    ): String {
+        val pack = PersonaResolver.resolvePack(
+            PersonaResolver.effectivePersonaId(config.personaId, ai.defaultPersonaId),
+            PersonaRepository.builtins(context)
+        )
+        return PersonaResolver.personaText(
+            displayName = ai.displayName,
+            pack = pack,
+            fallbackPersona = ai.persona.ifBlank { config.persona },
+            autoHint = AutoMemoryStore.getPersonaHint(context, room, ai.displayName.ifBlank { "나" }),
+            toneGuide = toneGuide
+        )
+    }
+
     private fun applyGlobalAiSettings(context: Context, config: AutoReplyConfig, room: String): AutoReplyConfig {
         val ai = AppSettings.getAiConfig(context)
         val normalizedRoom = room.trim().ifBlank { config.roomPattern }
-        val autoPersonaHint = AutoMemoryStore.getPersonaHint(context, normalizedRoom, ai.displayName.ifBlank { "나" })
         val mergedRoomMemory = mergeRoomMemory(config.roomMemory, AppSettings.getRoomMemory(context, normalizedRoom))
         val trigger = resolveTrigger(ai, config)
-        val toneGuide = when (ai.replyMode) {
-            "간결하게" -> "한두 문장으로 짧고 자연스럽게 답해라."
-            "조금 더 자세히" -> "필요한 맥락을 조금 더 붙여 설명하되 장황하지 않게 답해라."
-            else -> "짧고 균형 있게 답해라."
-        }
-        val persona = buildString {
-            append("사용자 이름: ")
-            append(ai.displayName.ifBlank { "나" })
-            append("\n")
-            append("기본 페르소나: ")
-            append(ai.persona.ifBlank { config.persona })
-            append("\n")
-            autoPersonaHint?.let {
-                append("자동 페르소나 힌트: ")
-                append(it)
-                append("\n")
-            }
-            append("말투 지침: ")
-            append(toneGuide)
-        }
+        val toneGuide = toneGuideFor(ai)
+        val persona = buildPersonaText(context, config, ai, normalizedRoom, toneGuide)
         return config.copy(
             persona = persona,
             roomPattern = normalizedRoom,
