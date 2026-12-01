@@ -1,0 +1,40 @@
+appId: com.example.kakaotalkautobot
+---
+- launchApp:
+    clearState: true
+- tapOn: "응답 설정 편집"
+- scrollUntilVisible:
+    element:
+      id: "spinner_provider"
+    direction: DOWN
+- tapOn:
+    id: "spinner_provider"
+- tapOn: "Hive (원격)"
+- scrollUntilVisible:
+    element:
+      id: "input_hive_key"
+    direction: DOWN
+- tapOn:
+    id: "input_hive_key"
+- inputText: "invalid-test-key"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "btn_test_hive"
+    direction: DOWN
+- tapOn:
+    id: "btn_test_hive"
+- extendedWaitUntil:
+    visible: "연결 시험 결과:.*"
+    timeout: 40000
+- scrollUntilVisible:
+    element:
+      text: "설정 저장"
+    direction: DOWN
+- tapOn: "설정 저장"
+- assertVisible: "AI 자동 답장"
+- scrollUntilVisible:
+    element:
+      text: "응답 엔진: Hive 원격.*"
+    direction: DOWN
+- assertVisible: "응답 엔진: Hive 원격.*"

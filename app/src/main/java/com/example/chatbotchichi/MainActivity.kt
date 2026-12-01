@@ -349,7 +349,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             "이름: ${config.displayName} · 페르소나: ${config.persona.take(40)}"
         }
-        providerSummaryText.text = "응답 엔진: ${config.provider}"
+        providerSummaryText.text = "응답 엔진: " + ProviderForm.summary(RemoteProvider.load(this), config.provider)
         behaviorSummaryText.text = "답장 방식: ${config.replyMode} · 트리거: ${config.triggerMode}"
     }
 
