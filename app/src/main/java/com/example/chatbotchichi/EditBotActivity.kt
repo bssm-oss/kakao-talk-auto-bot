@@ -2,6 +2,7 @@ package com.example.kakaotalkautobot
 
 import android.os.Bundle
 import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ProgressBar
@@ -14,7 +15,10 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.google.android.material.textfield.TextInputLayout
 
 class EditBotActivity : AppCompatActivity() {
     private lateinit var rootScroll: NestedScrollView
@@ -36,6 +40,15 @@ class EditBotActivity : AppCompatActivity() {
     private lateinit var btnSave: Button
     private lateinit var spinnerDefaultPersona: Spinner
     private lateinit var defaultPersonaChoices: List<PersonaChoice>
+    private lateinit var spinnerProvider: Spinner
+    private lateinit var groupHive: View
+    private lateinit var groupLocal: View
+    private lateinit var inputHiveModel: TextInputEditText
+    private lateinit var inputHiveKey: TextInputEditText
+    private lateinit var layoutHiveKey: TextInputLayout
+    private lateinit var btnTestHive: MaterialButton
+    private lateinit var textHiveStatus: TextView
+    private lateinit var savedProvider: RemoteProvider.Settings
 
     private val replyModes = listOf("간결하게", "균형 있게", "조금 더 자세히")
     private val triggerModes = listOf("AI가 판단", "호출어/멘션만", "질문/명령만", "모든 메시지")
@@ -64,11 +77,21 @@ class EditBotActivity : AppCompatActivity() {
         spinnerDefaultPersona = findViewById(R.id.spinner_default_persona)
         defaultPersonaChoices = PersonaChoices.forDefault(PersonaChoices.packs(this))
         configureSpinner(spinnerDefaultPersona, defaultPersonaChoices.map { it.label })
+        spinnerProvider = findViewById(R.id.spinner_provider)
+        groupHive = findViewById(R.id.group_hive)
+        groupLocal = findViewById(R.id.group_local)
+        inputHiveModel = findViewById(R.id.input_hive_model)
+        inputHiveKey = findViewById(R.id.input_hive_key)
+        layoutHiveKey = findViewById(R.id.layout_hive_key)
+        btnTestHive = findViewById(R.id.btn_test_hive)
+        textHiveStatus = findViewById(R.id.text_hive_status)
 
         configureSpinner(spinnerReplyMode, replyModes)
         configureSpinner(spinnerTriggerMode, triggerModes)
         rootScroll.bindFocusScroll(editDisplayName, editPersona, editPersonaExamples, editLearnedUserStyle)
 
+        configureSpinner(spinnerProvider, ProviderForm.LABELS)
+        bindProvider()
         bindCurrentConfig()
         updateModelStatus()
         updateProviderSummary()
@@ -85,6 +108,8 @@ class EditBotActivity : AppCompatActivity() {
             downloadModel()
         }
 
+        btnTestHive.setOnClickListener { testHive() }
+
         btnSave.setOnClickListener {
             saveConfig()
         }
@@ -94,6 +119,46 @@ class EditBotActivity : AppCompatActivity() {
             editLearnedUserStyle.setText("")
             bindLearnedUserStyle()
             Toast.makeText(this, "학습된 내 말투 수정을 초기화했습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun bindProvider() {
+        savedProvider = RemoteProvider.load(this)
+        spinnerProvider.setSelection(ProviderForm.indexOf(savedProvider))
+        inputHiveModel.setText(savedProvider.hiveModel)
+        layoutHiveKey.hint = ProviderForm.keyHint(savedProvider)
+        showProviderGroup(spinnerProvider.selectedItemPosition)
+        spinnerProvider.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) =
+                showProviderGroup(position)
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    private fun showProviderGroup(index: Int) {
+        groupHive.visibility = if (index == 1) View.VISIBLE else View.GONE
+        groupLocal.visibility = if (index == 1) View.GONE else View.VISIBLE
+    }
+
+    private fun formSettings(): RemoteProvider.Settings = ProviderForm.toSettings(
+        spinnerProvider.selectedItemPosition,
+        inputHiveModel.text?.toString().orEmpty(),
+        inputHiveKey.text?.toString().orEmpty(),
+        savedProvider
+    )
+
+    private fun testHive() {
+        val settings = formSettings()
+        btnTestHive.isEnabled = false
+        textHiveStatus.text = "연결 시험 중..."
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                HiveClient.complete(HiveClient.DEFAULT_ENDPOINT, settings.hiveApiKey, settings.hiveModel, "한 단어로만 답해: 안녕", 16)
+            }
+            textHiveStatus.text = result.text?.let { "연결 시험 결과: 성공 · ${it.take(20)}" }
+                ?: "연결 시험 결과: 실패 · ${result.error}"
+            btnTestHive.isEnabled = true
         }
     }
 
@@ -199,6 +264,7 @@ class EditBotActivity : AppCompatActivity() {
                 defaultPersonaId = defaultPersonaChoices.getOrNull(spinnerDefaultPersona.selectedItemPosition)?.id.orEmpty()
             )
         )
+        RemoteProvider.save(this, formSettings())
         StyleProfileStore.setUserLearnedStyleEnabled(this, switchLearnedUserStyle.isChecked)
         StyleProfileStore.saveUserLearnedStyleOverride(this, editLearnedUserStyle.text?.toString().orEmpty())
         updateModelStatus()
