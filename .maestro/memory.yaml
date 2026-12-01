@@ -1,0 +1,35 @@
+appId: com.example.kakaotalkautobot
+---
+- launchApp:
+    clearState: true
+- tapOn: "대상 방 관리"
+- tapOn:
+    id: "input_room_name"
+- inputText: "memory-room"
+- tapOn:
+    id: "btn_add_room"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "memory-room"
+    direction: DOWN
+- tapOn: "memory-room"
+- scrollUntilVisible:
+    element:
+      id: "btn_open_memories"
+    direction: DOWN
+- tapOn:
+    id: "btn_open_memories"
+- assertVisible: "기억 보기"
+- assertVisible: "아직 쌓인 기억이 없습니다.*"
+- tapOn:
+    id: "input_memory_text"
+- inputText: "금요일마다 회의"
+- hideKeyboard
+- tapOn:
+    id: "btn_add_memory"
+- assertVisible: "이 방 · 금요일마다 회의 \\(고정\\)"
+- tapOn: "이 방 · 금요일마다 회의 \\(고정\\)"
+- tapOn: "지우기"
+- assertNotVisible: "이 방 · 금요일마다 회의 \\(고정\\)"
+- assertVisible: "아직 쌓인 기억이 없습니다.*"

@@ -82,6 +82,12 @@ object MemoryStore {
             .sortedWith(compareByDescending<MemoryNote> { it.pinned }.thenByDescending { it.updatedAt })
 
     @Synchronized
+    internal fun listPeople(dir: File, room: String): List<String> =
+        read(fileFor(dir, MemoryScope.ROOM, room))
+            .filter { it.scope == MemoryScope.PERSON && it.room == room && it.person.isNotBlank() }
+            .map { it.person }.distinct().sorted()
+
+    @Synchronized
     fun remove(dir: File, id: String): Boolean {
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".json") } ?: return false
         for (file in files) {
