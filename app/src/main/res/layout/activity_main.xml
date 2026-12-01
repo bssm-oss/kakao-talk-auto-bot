@@ -371,6 +371,40 @@
                         android:textStyle="bold" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_toggle_logs"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/compact_button_height"
+                        android:text="로그 펼치기"
+                        android:textColor="@color/colorTextPrimary"
+                        app:strokeColor="@color/colorBorder" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/log_preview_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:fontFamily="monospace"
+                    android:text="아직 수집된 로그가 없습니다."
+                    android:textColor="@color/colorTextSecondary"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:id="@+id/log_expanded"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_clear_logs"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
@@ -416,6 +450,7 @@
                     android:text="아직 수집된 로그가 없습니다."
                     android:textColor="@color/colorTextPrimary"
                     android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>

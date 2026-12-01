@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="방 메모리 편집"
+            android:text="방 설정"
             android:textColor="@color/colorTextPrimary"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -26,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_1"
             android:layout_marginBottom="@dimen/space_5"
-            android:text="AI가 답변할 때 참고할 방의 맥락을 적어주세요."
+            android:text="이 방의 페르소나·기억·답장 조건을 정합니다."
             android:textColor="@color/colorTextSecondary"
             android:textSize="13sp" />
 
@@ -60,6 +60,30 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_3"
+                    android:text="이 방 페르소나"
+                    android:textColor="@color/colorTextSecondary"
+                    android:textSize="13sp" />
+
+                <Spinner
+                    android:id="@+id/spinner_room_persona"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_open_memories"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:text="기억 보기"
+                    android:textColor="@color/colorTextPrimary"
+                    app:strokeColor="@color/colorBorder" />
+
+                <TextView
                     android:id="@+id/text_room_meta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -81,7 +105,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="top|start"
                         android:inputType="textCapSentences|textMultiLine"
-                        android:minLines="12" />
+                        android:minLines="4" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -162,30 +186,6 @@
                         android:textColor="@color/colorDanger"
                         app:strokeColor="@color/colorDanger" />
                 </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_4"
-                    android:text="이 방 페르소나"
-                    android:textColor="@color/colorTextSecondary"
-                    android:textSize="13sp" />
-
-                <Spinner
-                    android:id="@+id/spinner_room_persona"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_1" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_open_memories"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/touch_target"
-                    android:layout_marginTop="@dimen/space_2"
-                    android:text="기억 보기"
-                    android:textColor="@color/colorTextPrimary"
-                    app:strokeColor="@color/colorBorder" />
 
                 <TextView
                     android:layout_width="match_parent"

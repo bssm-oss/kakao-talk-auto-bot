@@ -7,6 +7,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.switchmaterial.SwitchMaterial
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,20 +61,16 @@ class RoomTargetAdapter(
     }
 
     private fun buildMetaText(context: android.content.Context, room: AppSettings.RoomTarget): String {
-        val memoryText = BotManager.getConfigByRoomPattern(context, room.name)?.roomMemory
-            ?: AppSettings.getRoomMemory(context, room.name)
-        val memoryLabel = if (memoryText.isBlank()) {
-            "메모 없음"
-        } else {
-            "메모 ${memoryText.length}자"
-        }
-        val statusLabel = if (room.isEnabled) "활성" else "비활성"
         val packs = PersonaRepository.builtins(context)
         val personaLabel = PersonaChoices.roomLabel(
             roomPersonaId = BotManager.getConfigByRoomPattern(context, room.name)?.personaId.orEmpty(),
             defaultPersonaId = AppSettings.getAiConfig(context).defaultPersonaId,
             packs = packs
         )
-        return "$memoryLabel · $statusLabel · $personaLabel"
+        return RoomRowText.build(
+            replyOn = room.isEnabled,
+            personaLabel = personaLabel,
+            memoryCount = MemoryStore.countRoom(File(context.filesDir, MemoryStore.DIR_NAME), room.name)
+        )
     }
 }
