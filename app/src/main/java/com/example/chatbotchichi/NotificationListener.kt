@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
@@ -16,6 +17,9 @@ import java.util.concurrent.Executors
 class NotificationListener : NotificationListenerService() {
     companion object {
         private val extractExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "memory-extract").apply { isDaemon = true } }
+        private val incomingQueue = SerialQueue("kakao-incoming") {
+            Log.e("AutoReply-Listener", "알림 처리 실패", it)
+        }
     }
 
     private val processedNotifications = mutableMapOf<String, Long>()
@@ -32,7 +36,8 @@ class NotificationListener : NotificationListenerService() {
             val room = intent.getStringExtra("room") ?: "디버그방"
             val msg = intent.getStringExtra("msg") ?: return
             val sender = intent.getStringExtra("sender") ?: "테스터"
-            processIncoming(room, msg, sender, room != sender, SessionReplier(this@NotificationListener, room, true))
+            val replier = SessionReplier(this@NotificationListener, room, true)
+            incomingQueue.submit { processIncoming(room, msg, sender, room != sender, replier) }
         }
     }
 
@@ -55,6 +60,7 @@ class NotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         super.onNotificationPosted(sbn)
         if (sbn.packageName != "com.kakao.talk" && sbn.packageName != packageName && sbn.packageName != "com.android.shell") return
+        Log.d("AutoReply-Listener", "callback main=${Looper.myLooper() == Looper.getMainLooper()}")
 
         val lastTime = processedNotifications[sbn.key] ?: 0L
         if (sbn.postTime <= lastTime) return
@@ -105,13 +111,25 @@ class NotificationListener : NotificationListenerService() {
             if (msg.isNullOrBlank()) return
             if (room.isNullOrBlank()) room = sender
             SessionManager.bindSession(this, room, sbn.notification, sbn.packageName)
-            processIncoming(room, msg, sender, room != sender, SessionReplier(this, room, false))
+            val incomingRoom = room
+            val incomingMsg = msg
+            val replier = SessionReplier(this, incomingRoom, false)
+            incomingQueue.submit { processIncoming(incomingRoom, incomingMsg, sender, incomingRoom != sender, replier) }
         } catch (error: Throwable) {
             Log.e("AutoReply-Listener", "알림 처리 실패", error)
         }
     }
 
     private fun processIncoming(room: String, msg: String, sender: String, isGroupChat: Boolean, replier: SessionReplier) {
+        val startedAt = System.currentTimeMillis()
+        try {
+            processIncomingInner(room, msg, sender, isGroupChat, replier)
+        } finally {
+            Log.d("AutoReply-Listener", "processIncoming ${System.currentTimeMillis() - startedAt}ms roomLen=${room.length}")
+        }
+    }
+
+    private fun processIncomingInner(room: String, msg: String, sender: String, isGroupChat: Boolean, replier: SessionReplier) {
         val roomConfig = BotManager.findRoomConfig(this, room, sender)
         val handlingPlan = incomingHandlingPlan(roomConfig, AppSettings.isAiReplyEnabled(this))
         if (handlingPlan.shouldCapture) {
