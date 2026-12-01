@@ -24,6 +24,7 @@
 - API 키는 `Authorization: Bearer` 헤더로만 보내고, 오류 문구와 로그에 남기지 않습니다. HTTP 오류는 `http <코드>` 로만 보고하며 응답 본문은 담지 않습니다.
 - **고르는 법**: «AI 답장 설정» 화면의 «응답 엔진» 카드 맨 위 드롭다운에서 `로컬 Gemma 4` 또는 `Hive (원격)` 를 고릅니다. Hive 를 고르면 모델 칸, API 키 칸(비밀번호 입력), `연결 시험` 버튼이 나타나고 로컬 Gemma 안내·다운로드는 숨겨집니다. 선택은 `설정 저장` 때 `RemoteProviderPrefs` 에 저장됩니다(로직은 `ProviderForm`). 로컬을 고르면 저장해 둔 Hive 값은 그대로 남습니다. Hive 는 type 이 `hive` 이고 키가 비어 있지 않을 때만 켜집니다(`usesHive`). 키가 없으면 로컬로 동작하고 요약에 `Hive 원격 · 키 없음(로컬 사용 중)` 이 보입니다.
 - **Hive 면 로컬 모델을 로드하지 않습니다.** 규칙 기반 즉답 처리 뒤 프롬프트를 한 번만 보내고(`max_completion_tokens` 80), 받은 답은 규칙 기반 후보와 함께 기존 품질 게이트(`ReplyQualityEvaluator`)로 고릅니다. 실패하면 `Hive 응답 실패: <원인>` 으로 기록하고 로그에 키를 남기지 않습니다. type 이 `local` 이면 기존 동작 그대로입니다.
+- **Hive 프롬프트 기억 예산**: 3층 기억 블록은 Hive 에서 800자(로컬 primary 는 300자)까지 페르소나 다음·방 메모 앞에 넣습니다.
 - **키는 `RemoteProviderPrefs` 에만 저장**하며 `backup_rules.xml`, `data_extraction_rules.xml`(cloud-backup, device-transfer)에서 제외해 백업·기기 이전에 실리지 않습니다.
 
 ## 지원하지 않는 경로
