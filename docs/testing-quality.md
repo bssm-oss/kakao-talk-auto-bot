@@ -10,6 +10,8 @@
 
 ## 로컬 기본 검증
 
+말투 집계 스크립트(`scripts/extract_self_style.py`) 테스트: `python3 -m unittest discover -s scripts -p 'test_*.py'`
+
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
