@@ -23,6 +23,7 @@ object RoomStore {
         updateRoom(context, room) { json ->
             appendMessage(json, RoomHistoryMessage(sender, message, true, System.currentTimeMillis()))
         }
+        logMessage(context, room, sender, message, true)
     }
 
     @Synchronized
@@ -30,6 +31,7 @@ object RoomStore {
         updateRoom(context, room) { json ->
             appendMessage(json, RoomHistoryMessage(sender, message, false, System.currentTimeMillis()))
         }
+        logMessage(context, room, sender, message, false)
     }
 
     @Synchronized
@@ -56,7 +58,19 @@ object RoomStore {
         val file = roomFile(context, normalizedRoom)
         val deleted = file.exists() && file.delete()
         AutoMemoryStore.clear(context, normalizedRoom)
+        MessageLog.clear(File(context.filesDir, MessageLog.DIR_NAME), normalizedRoom)
         return deleted
+    }
+
+    private fun logMessage(context: Context, room: String, sender: String, text: String, incoming: Boolean) {
+        try {
+            MessageLog.append(
+                File(context.filesDir, MessageLog.DIR_NAME),
+                LoggedMessage(room, sender, text, incoming, System.currentTimeMillis())
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "message log append failed", e)
+        }
     }
 
     private fun updateRoom(context: Context, room: String, block: (JSONObject) -> Unit) {
