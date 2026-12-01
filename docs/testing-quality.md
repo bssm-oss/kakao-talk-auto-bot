@@ -340,3 +340,31 @@ UI 문구를 바꾸면 관련 Maestro 흐름도 같이 고쳐야 합니다.
 - 위 네 가지 중 하나라도 빠지면 상태는 "빌드/테스트 통과, 런타임 미검증" 으로 기록합니다.
 
 `scripts/verify-real-device-e2e.sh` 는 위 1-4번 중 모델 다운로드/해시/로드/생성까지 자동 검증합니다. 실제 카카오톡 메시지 수신과 RemoteInput 자동 전송은 다른 카카오톡 계정에서 메시지를 보내고 앱 로그의 `IN`/`OUT` 과 카카오톡 대화창 표시가 일치하는지 별도로 확인해야 합니다.
+
+## 헤드리스 e2e(scripts/e2e-emulator.sh)
+
+헤드리스 에뮬레이터 한 대에서 «가짜 카카오톡 알림 → 수집 → 답장 결정 → RemoteInput 답장 전송» 까지 확인합니다. 네트워크는 쓰지 않습니다.
+
+| ID | 확인 내용 |
+| --- | --- |
+| E1 | 설정 없는 방도 메시지는 수집되고 답장은 없음 |
+| E2 | AI OFF 여도 수집은 유지되고 답장만 중단 |
+| E3 | 고정 답장이 RemoteInput 으로 전송되고 OUT 이 기록됨 |
+| E4 | 키워드 트리거가 일치할 때만 답장 |
+| E5 | 차단 발화자는 답장하지 않음 |
+| E6 | 같은 내용을 두 번 보내도 답장은 한 번(12초 중복 방지) |
+| E7 | 연속 15건이 순서대로 수집됨 |
+| E8 | 앱 크래시(FATAL EXCEPTION) 없음 |
+
+실행:
+
+```bash
+emulator -avd <AVD> -no-window -no-audio -no-boot-anim &
+./gradlew assembleDebug
+scripts/e2e-emulator.sh              # 전체
+scripts/e2e-emulator.sh --only E3    # 하나만
+```
+
+- debug 전용 장치: `app/src/debug/` 의 `E2eNotifyReceiver`(가짜 알림 발행)와 `E2eReplyReceiver`(답장을 `files/e2e/replies.log` 에 기록)와 manifest. release 빌드에는 들어가지 않습니다.
+- `cmd notification post` 같은 셸 알림은 답장 버튼이 없어 전송 단계를 확인할 수 없습니다. 이 장치의 알림은 RemoteInput 답장 액션이 있어 실제 전송까지 확인됩니다.
+- 결과: 시나리오별 PASS/FAIL 과 요약 파일이 `outputs/e2e/` 에 남습니다(git 무시).
