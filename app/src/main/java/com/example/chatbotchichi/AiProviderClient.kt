@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 
 object AiProviderClient {
     private const val TAG = "AiProviderClient"
+    internal const val HIVE_MAX_TOKENS = 80
     private const val PRIMARY_HISTORY_LIMIT = 8
     private const val PRIMARY_PERSONA_LIMIT = PersonaResolver.PERSONA_TEXT_LIMIT
     private const val PRIMARY_ROOM_MEMORY_LIMIT = 320
@@ -77,6 +78,11 @@ object AiProviderClient {
             return GenerationResult(reply = groundedDeterministic.reply)
         }
 
+        val remoteSettings = RemoteProvider.load(context)
+        if (remoteSettings.usesHive) {
+            return generateWithHive(context, config, room, sender, normalizedMessage, history, deterministicCandidates, remoteSettings)
+        }
+
         // Ensure LLM is loaded only after deterministic skip paths are resolved.
         if (!ensureLlmLoaded(context)) {
             val fallbackCandidate = ReplyQualityEvaluator.selectBest(deterministicCandidates)
@@ -129,6 +135,61 @@ object AiProviderClient {
             Log.e(TAG, "LLM generation failed", e)
             GenerationResult(failureReason = "AI 응답 생성 중 오류: ${e.message}")
         }
+    }
+
+    private fun generateWithHive(
+        context: Context,
+        config: AutoReplyConfig,
+        room: String,
+        sender: String,
+        message: String,
+        history: List<RoomHistoryMessage>,
+        deterministicCandidates: List<ReplyQualityEvaluator.Candidate>,
+        settings: RemoteProvider.Settings
+    ): GenerationResult {
+        return try {
+            val aiConfig = AppSettings.getAiConfig(context)
+            val styleGuide = StyleProfileStore.buildPromptStyleGuide(context, aiConfig, config, room, history)
+            val prompt = buildPrompt(config, room, sender, message, history, styleGuide)
+            val (remote, error) = generateRemoteCandidates(prompt, config, message, history, settings)
+            val priors = ReplyCandidateStatsStore.snapshot(context).selectionPriors()
+            val selection = ReplyQualityEvaluator.dedupeCandidates(deterministicCandidates + remote)
+            val best = ReplyQualityEvaluator.selectBest(selection, priors)
+            ReplyCandidateStatsStore.recordBatch(context, selection, best?.source)
+            Log.d(TAG, "Hive generation done: selected=${best?.source}, error=${error != null}")
+            val reply = best?.reply.orEmpty()
+            when {
+                reply.isNotBlank() -> GenerationResult(reply = reply)
+                error != null -> GenerationResult(failureReason = "Hive 응답 실패: $error")
+                else -> GenerationResult(failureReason = "AI가 전송 가능한 품질의 응답을 만들지 못했습니다. (candidates=${selection.size})")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Hive generation failed", e)
+            GenerationResult(failureReason = "AI 응답 생성 중 오류: ${e.message}")
+        }
+    }
+
+    internal fun generateRemoteCandidates(
+        prompt: String,
+        config: AutoReplyConfig,
+        message: String,
+        history: List<RoomHistoryMessage>,
+        settings: RemoteProvider.Settings,
+        complete: (apiKey: String, model: String, prompt: String, maxTokens: Int) -> HiveClient.Result =
+            { k, m, p, t -> HiveClient.complete(HiveClient.DEFAULT_ENDPOINT, k, m, p, t) }
+    ): Pair<List<ReplyQualityEvaluator.Candidate>, String?> {
+        if (settings.hiveApiKey.isBlank()) return emptyList<ReplyQualityEvaluator.Candidate>() to "missing api key"
+        var error: String? = null
+        val candidates = generateCandidatesFromSpecs(
+            listOf(LlmCandidateSpec("hive", prompt, HIVE_MAX_TOKENS)),
+            config, message, history, logProgress = false,
+            rawGenerator = {
+                val result = complete(settings.hiveApiKey, settings.hiveModel, prompt, HIVE_MAX_TOKENS)
+                error = result.error
+                result.text ?: ""
+            }
+        )
+        return candidates to error
     }
 
     private fun ensureLlmLoaded(context: Context): Boolean {
