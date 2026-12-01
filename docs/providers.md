@@ -13,6 +13,17 @@
 - 회귀 테스트와 계측 테스트는 다운로드/저장공간 부담을 줄이기 위해 더 작은 **Qwen3-0.6B LiteRT** 테스트 모델을 사용합니다.
 - 더 작은 모델은 빠르지만 한국어 품질이 약할 수 있고, 더 큰 모델은 품질이 좋아질 수 있지만 느려질 수 있습니다.
 
+## Hive 선택 공급자
+
+- 기본은 로컬 Gemma 이고, 선택 경로로 Hive(OpenAI 형식 chat/completions, API 키 방식)를 허용합니다. 원격으로는 답장 생성 프롬프트만 보내며 외부 로그 전송은 계속 금지입니다.
+- 구현은 `HiveClient` (`HttpURLConnection` + `org.json`, 새 의존성 없음)입니다.
+- 기본 주소: `https://api-cdn.thehive.ai/api/v3/chat/completions`, 기본 모델: `deepseek-ai/deepseek-v4.1-flash-1017`.
+- `reasoning_effort: "none"` 은 필수입니다. 생각 토큰을 끄지 않으면 짧은 답장 예산을 추론이 소모하고 지연이 커집니다. 응답은 `choices[0].message.content` 만 읽고 `reasoning_content` 는 무시합니다.
+- 출력 제한은 `max_completion_tokens` 로 보내며 `max_tokens` 는 보내지 않습니다.
+- HTTPS 만 허용합니다(로컬 테스트용 127.0.0.1/localhost 예외). 아니면 `insecure endpoint` 오류입니다.
+- API 키는 `Authorization: Bearer` 헤더로만 보내고, 오류 문구와 로그에 남기지 않습니다. HTTP 오류는 `http <코드>` 로만 보고하며 응답 본문은 담지 않습니다.
+- 아직 답장 경로에 연결되어 있지 않습니다. 사용자가 고를 수 있게 하는 연결은 다음 PR 입니다.
+
 ## 지원하지 않는 경로
 
 - 소비자용 ChatGPT Plus/Pro 로그인 연동
@@ -23,9 +34,9 @@
 ## 현재 공급자 정규화
 
 - 저장된 레거시 공급자 값 `openai`, `local`, `local-gguf`, `local-litertlm` 는 읽을 때 모두 `llm` / `gemma-4-e2b-it-litertlm` 으로 정규화합니다.
-- 예전 OpenAI API Key, endpoint, authMode 값이 남아 있어도 실행 중에는 버리고 **로컬 Gemma 경로만** 사용합니다.
+- 예전 OpenAI API Key, endpoint, authMode 값이 남아 있어도 실행 중에는 버리고 **기본은 로컬 Gemma 경로**를 사용합니다. Hive 는 아래 선택 공급자 절을 따릅니다.
 
-정상 제품 경로는 네트워크 의존 없이 기기 안의 저장 데이터를 재활용하는 **Gemma 4 로컬 응답 엔진**입니다. LiteRT-LM은 이 경로의 런타임 형식/엔진입니다.
+기본 제품 경로는 네트워크 의존 없이 기기 안의 저장 데이터를 재활용하는 **Gemma 4 로컬 응답 엔진**입니다. LiteRT-LM은 이 경로의 런타임 형식/엔진입니다.
 
 Gemma 4 LiteRT-LM 경로는 현재 **실제 ARM64 Android 기기 검증이 필요**하며, 에뮬레이터에서는 지원하지 않습니다.
 
