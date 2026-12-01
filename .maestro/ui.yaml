@@ -1,0 +1,39 @@
+appId: com.example.kakaotalkautobot
+---
+- launchApp:
+    clearState: true
+# 메인: 로그 카드는 접혀 있고 펼치면 도구가 보인다
+- scrollUntilVisible:
+    element:
+      text: "최근 로그"
+    direction: DOWN
+- assertVisible: "로그 펼치기"
+- assertNotVisible: "로그 복사 시 방/발화자/메시지 가리기"
+- tapOn: "로그 펼치기"
+- scrollUntilVisible:
+    element:
+      text: "로그 복사 시 방/발화자/메시지 가리기"
+    direction: DOWN
+- assertVisible: "로그 접기"
+# 방 목록 한 줄과 방 설정 화면
+- scrollUntilVisible:
+    element:
+      text: "대상 방 관리"
+    direction: UP
+- tapOn: "대상 방 관리"
+- tapOn:
+    id: "input_room_name"
+- inputText: "ui-room"
+- tapOn:
+    id: "btn_add_room"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "ui-room"
+    direction: DOWN
+- assertVisible: "답장 켬 · 페르소나 없음 · 기억 없음"
+- tapOn: "ui-room"
+- assertVisible: "방 설정"
+- assertVisible: "이 방 페르소나"
+- assertVisible:
+    id: "btn_open_memories"

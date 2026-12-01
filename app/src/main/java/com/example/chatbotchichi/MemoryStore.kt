@@ -88,6 +88,10 @@ object MemoryStore {
             .map { it.person }.distinct().sorted()
 
     @Synchronized
+    fun countRoom(dir: File, room: String): Int =
+        read(fileFor(dir, MemoryScope.ROOM, room)).count { it.room == room && it.scope != MemoryScope.GLOBAL }
+
+    @Synchronized
     fun remove(dir: File, id: String): Boolean {
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".json") } ?: return false
         for (file in files) {

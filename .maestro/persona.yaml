@@ -36,7 +36,7 @@ appId: com.example.kakaotalkautobot
     direction: DOWN
 - assertVisible: ".*페르소나 히카리\\(기본\\).*"
 - tapOn: "persona-room"
-- assertVisible: "방 메모리 편집"
+- assertVisible: "방 설정"
 - scrollUntilVisible:
     element:
       id: "spinner_room_persona"

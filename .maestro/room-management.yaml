@@ -16,7 +16,7 @@ appId: com.example.kakaotalkautobot
     direction: DOWN
 - assertVisible: "test-room"
 - tapOn: "test-room"
-- assertVisible: "방 메모리 편집"
+- assertVisible: "방 설정"
 - assertVisible: "방 메모리"
 - assertVisible: "수동 방 말투"
 - scrollUntilVisible:

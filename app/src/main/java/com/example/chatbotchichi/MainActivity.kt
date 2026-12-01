@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var roomHistorySummaryText: TextView
     private lateinit var roomEmptyText: TextView
     private lateinit var logText: TextView
+    private lateinit var logPreviewText: TextView
+    private lateinit var logExpanded: View
+    private lateinit var toggleLogsButton: MaterialButton
     private lateinit var clearLogsButton: MaterialButton
     private lateinit var copyLogsButton: MaterialButton
     private lateinit var recyclerView: RecyclerView
@@ -82,6 +85,15 @@ class MainActivity : AppCompatActivity() {
         roomHistorySummaryText = findViewById(R.id.text_room_history_summary)
         roomEmptyText = findViewById(R.id.text_room_empty)
         logText = findViewById(R.id.log_text)
+        logPreviewText = findViewById(R.id.log_preview_text)
+        logExpanded = findViewById(R.id.log_expanded)
+        toggleLogsButton = findViewById(R.id.btn_toggle_logs)
+        toggleLogsButton.setOnClickListener {
+            val open = logExpanded.visibility != View.VISIBLE
+            logExpanded.visibility = if (open) View.VISIBLE else View.GONE
+            toggleLogsButton.text = if (open) "로그 접기" else "로그 펼치기"
+            if (open) scrollLogToBottom()
+        }
         clearLogsButton = findViewById(R.id.btn_clear_logs)
         copyLogsButton = findViewById(R.id.btn_copy_logs)
         recyclerView = findViewById(R.id.recycler_rooms)
@@ -254,7 +266,7 @@ class MainActivity : AppCompatActivity() {
         logLines.clear()
         val history = LogStore.getAll(this)
         if (history.isBlank()) {
-            logText.text = "아직 수집된 로그가 없습니다."
+            renderLogPreview()
             return
         }
         history.split("\n")
@@ -281,10 +293,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderLogPreview() {
         if (logLines.isEmpty()) {
-            logText.text = "아직 수집된 로그가 없습니다."
+            logText.text = RoomRowText.EMPTY_LOG
+            logPreviewText.text = RoomRowText.EMPTY_LOG
             return
         }
         logText.text = logLines.takeLast(12).joinToString("\n")
+        logPreviewText.text = RoomRowText.logPreview(logLines.joinToString("\n"), 3)
         scrollLogToBottom()
     }
 
