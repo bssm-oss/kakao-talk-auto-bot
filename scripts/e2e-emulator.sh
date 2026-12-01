@@ -6,6 +6,7 @@
 #   ./gradlew assembleDebug
 #   scripts/e2e-emulator.sh                # 기본 시나리오(네트워크 없음)
 #   scripts/e2e-emulator.sh --only E3      # 시나리오 하나만
+#   HIVE_API_KEY=... scripts/e2e-emulator.sh   # Hive 시나리오(H1~H4)까지. 키는 에뮬레이터 앱 저장소에만 쓰고 출력하지 않는다.
 #
 # 결과: 시나리오마다 PASS/FAIL 한 줄, 마지막에 합계. 하나라도 FAIL 이면 종료 코드 1.
 # 요약 파일: outputs/e2e/<시각>-summary.txt
@@ -99,6 +100,41 @@ result() { # $1 이름, $2 0=통과
 
 want() { [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]; }
 
+room_log_count() { # $1 = 방 이름 → files/room_log 의 그 방 줄 수
+  local f
+  for f in $(runas "ls files/room_log 2>/dev/null"); do
+    if runas "head -1 files/room_log/$f" | grep -qF "\"room\":\"$1\""; then
+      runas "cat files/room_log/$f" | grep -c . ; return
+    fi
+  done
+  echo 0
+}
+
+seed_hive() { # HIVE_API_KEY 를 앱 저장소에만 쓴다(화면·로그에 내지 않음)
+  ( umask 077
+    printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <string name="type">hive</string>\n    <string name="hive_model">%s</string>\n    <string name="hive_api_key">%s</string>\n</map>\n' \
+      "${HIVE_MODEL:-deepseek-ai/deepseek-v4.1-flash-1017}" "$HIVE_API_KEY" > "$TMP/rp.xml" )
+  push_file "$TMP/rp.xml" "shared_prefs/RemoteProviderPrefs.xml"
+  rm -f "$TMP/rp.xml"
+}
+
+provider_room() { # $1 방, $2 personaId
+  cat > "$TMP/cfg.json" <<EOF
+{"name":"$1","roomPattern":"$1","enabled":true,"captureEnabled":true,"replyEnabled":true,"replyMode":"provider",
+ "persona":"테스트","personaId":"$2","roomMemory":"","roomStyle":"","allowedSenders":[],"blockedSenders":[],
+ "cannedReplies":[],"trigger":{"mode":"always","value":""},
+ "provider":{"type":"llm","apiKey":"","model":"gemma-4-e2b-it-litertlm","endpoint":"","authMode":"local"}}
+EOF
+  push_file "$TMP/cfg.json" "files/auto_reply_configs/$1.json"
+}
+
+reply_for() { replies | awk -F"$TAB" -v r="$1" '$1==r {print $2}' | tail -1; }
+
+memory_file() { echo "files/memory/room_$(printf '%s' "$1" | shasum -a 256 | cut -c1-16).json"; }
+
+warn() { echo "WARN $1" | tee -a "$SUMMARY"; }
+skip() { echo "SKIP $1" | tee -a "$SUMMARY"; }
+
 # ---------------------------------------------------------------- 시나리오
 
 e1_capture_without_config() {
@@ -174,6 +210,63 @@ e8_no_crash() {
   ! adbq logcat -d | grep -E "FATAL EXCEPTION" -A3 | grep -qF "$PKG"
 }
 
+f1_room_log_keeps_every_message() {
+  fresh_app; start_app
+  local i
+  for i in 1 2 3; do post "e2e-기록방" "민수" "기록 $i"; done
+  wait_for "방 기록 3줄" 20 '[ "$(room_log_count e2e-기록방)" = 3 ]'
+}
+
+h1_hive_reply_roundtrip() {
+  fresh_app; seed_hive; provider_room "e2e-하이브방" "heo-dongun"; start_app
+  post "e2e-하이브방" "민수" "오늘 저녁 뭐 먹을래?"
+  wait_for "Hive 답장 도착" 60 '[ -n "$(reply_for e2e-하이브방)" ]' &&
+    echo "    답장: $(reply_for e2e-하이브방)" | tee -a "$SUMMARY"
+}
+
+h2_persona_hikari_voice() {
+  fresh_app; seed_hive; provider_room "e2e-히카리방" "hikari"; start_app
+  post "e2e-히카리방" "민수" "뭐 하고 있어?"
+  wait_for "히카리 답장 도착" 60 '[ -n "$(reply_for e2e-히카리방)" ]' || return 1
+  local r
+  r=$(reply_for e2e-히카리방)
+  echo "    답장: $r" | tee -a "$SUMMARY"
+  case "$r" in *-*|*히카리*) ;; *) warn "H2 히카리 말투 표시(- 또는 '히카리')가 없음 — 모델 답은 매번 달라 실패로 치지 않음";; esac
+  return 0
+}
+
+h3_memory_used_only_for_this_room() {
+  fresh_app; seed_hive; provider_room "e2e-기억방" "heo-dongun"
+  cat > "$TMP/mem.json" <<'EOF'
+[{"id":"m1","scope":"PERSON","room":"e2e-기억방","person":"민수","text":"고양이 이름은 나비","source":"user","pinned":true,"createdAt":1,"updatedAt":1},
+ {"id":"m2","scope":"PERSON","room":"e2e-다른방","person":"민수","text":"고양이 이름은 초코","source":"user","pinned":true,"createdAt":1,"updatedAt":1}]
+EOF
+  push_file "$TMP/mem.json" "$(memory_file e2e-기억방)"
+  start_app
+  local try r
+  for try in 1 2; do
+    post "e2e-기억방" "민수" "내 고양이 이름 기억나? 이름만 말해줘"
+    wait_for "기억방 답장" 60 '[ "$(replies | grep -c "^e2e-기억방")" -ge '"$try"' ]' || return 1
+    r=$(reply_for e2e-기억방)
+    echo "    답장($try): $r" | tee -a "$SUMMARY"
+    case "$r" in *초코*) return 1;; *나비*) return 0;; esac
+    sleep 13
+  done
+  return 1
+}
+
+h4_memory_grows_from_conversation() {
+  fresh_app; seed_hive; start_app
+  local i lines
+  lines=("지우|이번 스터디 언제 해?" "민수|매주 목요일 저녁 8시에 하자" "지우|장소는?" "민수|학교 도서관 3층 세미나실"
+         "수아|나 다음 주는 시험이라 못 가" "민수|교재는 코틀린 인 액션" "지우|나 커피 알레르기 있어서 카페는 빼줘" "민수|알겠어 도서관으로"
+         "수아|간식은 내가 챙길게" "지우|굿" "민수|발표는 돌아가면서" "지우|첫 발표 누가 해" "민수|내가 할게" "수아|고마워"
+         "지우|ㅋㅋ" "민수|그럼 목요일에 봐" "수아|ㅇㅋ" "지우|ㅇㅇ" "민수|늦지 말기" "수아|넹")
+  for i in "${lines[@]}"; do post "e2e-스터디방" "${i%%|*}" "${i#*|}"; sleep 0.3; done
+  wait_for "기억 자동 추가" 90 'runas "cat $(memory_file e2e-스터디방) 2>/dev/null" | grep -q "\"source\":\"summary\""' &&
+    echo "    추가된 기억 $(runas "cat $(memory_file e2e-스터디방)" | grep -o '"text":"[^"]*"' | wc -l | tr -d ' ')개" | tee -a "$SUMMARY"
+}
+
 # ---------------------------------------------------------------- 실행
 
 adbq get-state >/dev/null 2>&1 || { echo "adb 기기가 없습니다" >&2; exit 2; }
@@ -189,6 +282,15 @@ want E4 && { e4_keyword_trigger; result "E4 키워드가 있을 때만 답장" $
 want E5 && { e5_blocked_sender; result "E5 차단 발화자에게는 답장 안 함" $?; }
 want E6 && { e6_duplicate_guard; result "E6 같은 알림 두 번이면 답장 한 번" $?; }
 want E7 && { e7_burst_keeps_order; result "E7 연속 15건 순서대로 수집" $?; }
+want F1 && { f1_room_log_keeps_every_message; result "F1 모든 메시지가 방 기록에 쌓인다" $?; }
+if [ -n "${HIVE_API_KEY:-}" ]; then
+  want H1 && { h1_hive_reply_roundtrip; result "H1 Hive 답장이 RemoteInput 으로 전송된다" $?; }
+  want H2 && { h2_persona_hikari_voice; result "H2 히카리 페르소나 방 답장" $?; }
+  want H3 && { h3_memory_used_only_for_this_room; result "H3 이 방 기억만 답장에 쓴다" $?; }
+  want H4 && { h4_memory_grows_from_conversation; result "H4 대화가 쌓이면 기억이 자동으로 생긴다" $?; }
+else
+  skip "H1~H4 (HIVE_API_KEY 없음)"
+fi
 want E8 && { e8_no_crash; result "E8 앱 크래시 없음" $?; }
 
 echo "합계: 통과 $PASS · 실패 $FAIL" | tee -a "$SUMMARY"

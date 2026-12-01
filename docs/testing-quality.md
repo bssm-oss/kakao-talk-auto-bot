@@ -368,3 +368,23 @@ scripts/e2e-emulator.sh --only E3    # 하나만
 - debug 전용 장치: `app/src/debug/` 의 `E2eNotifyReceiver`(가짜 알림 발행)와 `E2eReplyReceiver`(답장을 `files/e2e/replies.log` 에 기록)와 manifest. release 빌드에는 들어가지 않습니다.
 - `cmd notification post` 같은 셸 알림은 답장 버튼이 없어 전송 단계를 확인할 수 없습니다. 이 장치의 알림은 RemoteInput 답장 액션이 있어 실제 전송까지 확인됩니다.
 - 결과: 시나리오별 PASS/FAIL 과 요약 파일이 `outputs/e2e/` 에 남습니다(git 무시).
+
+### 기능 시나리오(F1, H1~H4)
+
+모든 기능(메시지 기록·Hive·페르소나·기억)이 들어간 빌드에서 더 돈다. Hive 시나리오는 `HIVE_API_KEY` 가 있을 때만 돌고, 키는 에뮬레이터 앱 저장소(`RemoteProviderPrefs`)에만 쓰며 화면·로그·요약 파일에 내지 않는다.
+
+| | 시나리오 | 확인 | 실패로 치는 것 |
+|---|---|---|---|
+| F1 | 방 기록 | 3건 보내면 `room_log` 에 3줄 | 줄 수가 다름 |
+| H1 | Hive 답장 | Hive 가 만든 답이 RemoteInput 으로 전송됨 | 60초 안에 답이 안 옴 |
+| H2 | 히카리 페르소나 | 답이 전송됨. 말투 표시(`-`·`히카리`)가 없으면 WARN | 답이 안 옴(말투는 모델마다 달라 WARN 만) |
+| H3 | 기억은 이 방 것만 | «고양이 이름» 질문에 이 방 기억 «나비» 로 답함, 다른 방 «초코» 는 안 씀 | 2번 물어도 «나비» 가 없거나 «초코» 가 나옴 |
+| H4 | 기억 자동 추가 | 3명 대화 20건 뒤 그 방 기억 파일에 `summary` 노트가 생김 | 90초 안에 안 생김 |
+
+```bash
+HIVE_API_KEY=<키> scripts/e2e-emulator.sh
+```
+
+### 답장 경로 통합 단위 테스트
+
+`ReplyPipelineTest` 는 Android 없이 JVM 에서 답장 한 번의 경로를 처음부터 끝까지 따라간다: 페르소나 팩 → 방 설정 → 메시지 기록 → 기억(전체·방·사람) → Hive 로 보내는 프롬프트(가짜 Hive) → 품질 게이트. 다른 방·다른 발화자의 기억과 대화가 프롬프트에 들어가지 않는지, 대화가 쌓여 생긴 기억이 다음 답장에 쓰이는지, Hive 실패 시 답을 보내지 않는지를 본다.
