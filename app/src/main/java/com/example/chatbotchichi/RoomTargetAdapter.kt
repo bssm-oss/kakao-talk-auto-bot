@@ -68,6 +68,12 @@ class RoomTargetAdapter(
             "메모 ${memoryText.length}자"
         }
         val statusLabel = if (room.isEnabled) "활성" else "비활성"
-        return "$memoryLabel · $statusLabel"
+        val packs = PersonaRepository.builtins(context)
+        val personaLabel = PersonaChoices.roomLabel(
+            roomPersonaId = BotManager.getConfigByRoomPattern(context, room.name)?.personaId.orEmpty(),
+            defaultPersonaId = AppSettings.getAiConfig(context).defaultPersonaId,
+            packs = packs
+        )
+        return "$memoryLabel · $statusLabel · $personaLabel"
     }
 }

@@ -6,13 +6,26 @@ appId: com.example.kakaotalkautobot
 - assertVisible: "AI 답장 설정"
 - assertVisible: "내 정보"
 - assertVisible: "내 말투 예시"
+- assertVisible: "기본 페르소나"
+- scrollUntilVisible:
+    element:
+      text: "학습된 내 말투 사용"
+    direction: DOWN
 - assertVisible: "학습된 내 말투 사용"
 - scrollUntilVisible:
     element:
       text: "응답 엔진"
     direction: DOWN
 - assertVisible: "응답 엔진"
+- scrollUntilVisible:
+    element:
+      text: "로컬 응답 엔진"
+    direction: DOWN
 - assertVisible: "로컬 응답 엔진"
+- scrollUntilVisible:
+    element:
+      text: "Gemma 4 로컬 모델만 사용합니다.*"
+    direction: DOWN
 - assertVisible: "Gemma 4 로컬 모델만 사용합니다.*"
 - scrollUntilVisible:
     element:
