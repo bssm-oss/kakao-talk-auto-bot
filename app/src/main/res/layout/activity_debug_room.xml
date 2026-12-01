@@ -167,6 +167,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_4"
+                    android:text="이 방 페르소나"
+                    android:textColor="@color/colorTextSecondary"
+                    android:textSize="13sp" />
+
+                <Spinner
+                    android:id="@+id/spinner_room_persona"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_1" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_4"
                     android:text="답장 방식"
                     android:textColor="@color/colorTextSecondary"
                     android:textSize="13sp" />

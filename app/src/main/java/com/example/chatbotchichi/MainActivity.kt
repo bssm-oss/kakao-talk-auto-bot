@@ -343,7 +343,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateConfigSummary() {
         val config = AppSettings.getAiConfig(this)
-        identitySummaryText.text = "이름: ${config.displayName} · 페르소나: ${config.persona.take(40)}"
+        val pack = PersonaResolver.resolvePack(config.defaultPersonaId, PersonaRepository.builtins(this))
+        identitySummaryText.text = if (pack != null) {
+            "이름: ${config.displayName} · 페르소나: ${pack.displayName}"
+        } else {
+            "이름: ${config.displayName} · 페르소나: ${config.persona.take(40)}"
+        }
         providerSummaryText.text = "응답 엔진: ${config.provider}"
         behaviorSummaryText.text = "답장 방식: ${config.replyMode} · 트리거: ${config.triggerMode}"
     }

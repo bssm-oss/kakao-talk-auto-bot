@@ -34,6 +34,8 @@ class EditBotActivity : AppCompatActivity() {
     private lateinit var spinnerReplyMode: Spinner
     private lateinit var spinnerTriggerMode: Spinner
     private lateinit var btnSave: Button
+    private lateinit var spinnerDefaultPersona: Spinner
+    private lateinit var defaultPersonaChoices: List<PersonaChoice>
 
     private val replyModes = listOf("간결하게", "균형 있게", "조금 더 자세히")
     private val triggerModes = listOf("AI가 판단", "호출어/멘션만", "질문/명령만", "모든 메시지")
@@ -59,6 +61,9 @@ class EditBotActivity : AppCompatActivity() {
         spinnerReplyMode = findViewById(R.id.spinner_reply_mode)
         spinnerTriggerMode = findViewById(R.id.spinner_trigger_mode)
         btnSave = findViewById(R.id.btn_save)
+        spinnerDefaultPersona = findViewById(R.id.spinner_default_persona)
+        defaultPersonaChoices = PersonaChoices.forDefault(PersonaChoices.packs(this))
+        configureSpinner(spinnerDefaultPersona, defaultPersonaChoices.map { it.label })
 
         configureSpinner(spinnerReplyMode, replyModes)
         configureSpinner(spinnerTriggerMode, triggerModes)
@@ -173,6 +178,7 @@ class EditBotActivity : AppCompatActivity() {
         editPersonaExamples.setText(config.personaExamples)
         spinnerReplyMode.setSelection(indexOrZero(replyModes, config.replyMode))
         spinnerTriggerMode.setSelection(indexOrZero(triggerModes, config.triggerMode))
+        spinnerDefaultPersona.setSelection(PersonaChoices.indexOf(defaultPersonaChoices, config.defaultPersonaId))
         bindLearnedUserStyle()
     }
 
@@ -190,7 +196,7 @@ class EditBotActivity : AppCompatActivity() {
                 apiKey = "",
                 replyMode = spinnerReplyMode.selectedItem?.toString().orEmpty().ifBlank { replyModes.first() },
                 triggerMode = spinnerTriggerMode.selectedItem?.toString().orEmpty().ifBlank { triggerModes.first() },
-                defaultPersonaId = AppSettings.getAiConfig(this).defaultPersonaId
+                defaultPersonaId = defaultPersonaChoices.getOrNull(spinnerDefaultPersona.selectedItemPosition)?.id.orEmpty()
             )
         )
         StyleProfileStore.setUserLearnedStyleEnabled(this, switchLearnedUserStyle.isChecked)

@@ -1,0 +1,56 @@
+appId: com.example.kakaotalkautobot
+---
+- launchApp:
+    clearState: true
+# 전역 기본 페르소나를 히카리로 저장
+- tapOn: "응답 설정 편집"
+- assertVisible: "기본 페르소나"
+- tapOn:
+    id: "spinner_default_persona"
+- tapOn: "히카리 (비공식 팬 페르소나)"
+- scrollUntilVisible:
+    element:
+      text: "설정 저장"
+    direction: DOWN
+- tapOn: "설정 저장"
+- assertVisible: "AI 자동 답장"
+- scrollUntilVisible:
+    element:
+      text: ".*페르소나: 히카리.*"
+    direction: DOWN
+# 방을 만들고 그 방만 노조미로
+- scrollUntilVisible:
+    element:
+      text: "대상 방 관리"
+    direction: UP
+- tapOn: "대상 방 관리"
+- tapOn:
+    id: "input_room_name"
+- inputText: "persona-room"
+- tapOn:
+    id: "btn_add_room"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "persona-room"
+    direction: DOWN
+- assertVisible: ".*페르소나 히카리\\(기본\\).*"
+- tapOn: "persona-room"
+- assertVisible: "방 메모리 편집"
+- scrollUntilVisible:
+    element:
+      id: "spinner_room_persona"
+    direction: DOWN
+- tapOn:
+    id: "spinner_room_persona"
+- tapOn: "노조미 (비공식 팬 페르소나)"
+- scrollUntilVisible:
+    element:
+      text: "저장"
+    direction: DOWN
+- tapOn: "저장"
+- scrollUntilVisible:
+    element:
+      text: ".*페르소나 노조미.*"
+    direction: DOWN
+- assertVisible: ".*페르소나 노조미.*"

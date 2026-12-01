@@ -23,6 +23,8 @@ class DebugRoomActivity : AppCompatActivity() {
     private lateinit var resetLearnedRoomStyleButton: MaterialButton
     private lateinit var clearRoomLearningSourceButton: MaterialButton
     private lateinit var spinnerReplyMode: Spinner
+    private lateinit var spinnerRoomPersona: Spinner
+    private lateinit var roomPersonaChoices: List<PersonaChoice>
     private lateinit var spinnerTriggerMode: Spinner
     private lateinit var editTriggerValue: TextInputEditText
     private lateinit var editAllowedSenders: TextInputEditText
@@ -49,6 +51,9 @@ class DebugRoomActivity : AppCompatActivity() {
         resetLearnedRoomStyleButton = findViewById(R.id.btn_reset_learned_room_style)
         clearRoomLearningSourceButton = findViewById(R.id.btn_clear_room_learning_source)
         spinnerReplyMode = findViewById(R.id.spinner_reply_mode)
+        spinnerRoomPersona = findViewById(R.id.spinner_room_persona)
+        roomPersonaChoices = PersonaChoices.forRoom(PersonaChoices.packs(this))
+        configureSpinner(spinnerRoomPersona, roomPersonaChoices.map { it.label })
         spinnerTriggerMode = findViewById(R.id.spinner_trigger_mode)
         editTriggerValue = findViewById(R.id.edit_trigger_value)
         editAllowedSenders = findViewById(R.id.edit_allowed_senders)
@@ -134,6 +139,7 @@ class DebugRoomActivity : AppCompatActivity() {
                 captureEnabled = true,
                 replyEnabled = true,
                 replyMode = if (spinnerReplyMode.selectedItem == "고정 답장") "canned" else "provider",
+                personaId = roomPersonaChoices.getOrNull(spinnerRoomPersona.selectedItemPosition)?.id.orEmpty(),
                 roomMemory = editMemory.text?.toString().orEmpty(),
                 roomStyle = editRoomStyle.text?.toString().orEmpty().trim(),
                 allowedSenders = splitLines(editAllowedSenders.text?.toString().orEmpty()),
@@ -165,6 +171,7 @@ class DebugRoomActivity : AppCompatActivity() {
         val config = BotManager.getConfigByRoomPattern(this, roomName)
         editMemory.setText(config?.roomMemory ?: AppSettings.getRoomMemory(this, roomName))
         editRoomStyle.setText(config?.roomStyle.orEmpty())
+        spinnerRoomPersona.setSelection(PersonaChoices.indexOf(roomPersonaChoices, config?.personaId.orEmpty()))
         spinnerReplyMode.setSelection(if (config?.replyMode.equals("canned", true)) 1 else 0)
         spinnerTriggerMode.setSelection(triggerModes.indexOf(readableTriggerMode(config?.trigger?.mode)).coerceAtLeast(0))
         editTriggerValue.setText(config?.trigger?.value.orEmpty())
