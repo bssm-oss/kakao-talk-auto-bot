@@ -189,7 +189,8 @@ class EditBotActivity : AppCompatActivity() {
                 apiKeyMode = "불필요",
                 apiKey = "",
                 replyMode = spinnerReplyMode.selectedItem?.toString().orEmpty().ifBlank { replyModes.first() },
-                triggerMode = spinnerTriggerMode.selectedItem?.toString().orEmpty().ifBlank { triggerModes.first() }
+                triggerMode = spinnerTriggerMode.selectedItem?.toString().orEmpty().ifBlank { triggerModes.first() },
+                defaultPersonaId = AppSettings.getAiConfig(this).defaultPersonaId
             )
         )
         StyleProfileStore.setUserLearnedStyleEnabled(this, switchLearnedUserStyle.isChecked)

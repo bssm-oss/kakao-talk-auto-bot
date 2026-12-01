@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 object AiProviderClient {
     private const val TAG = "AiProviderClient"
     private const val PRIMARY_HISTORY_LIMIT = 8
-    private const val PRIMARY_PERSONA_LIMIT = 220
+    private const val PRIMARY_PERSONA_LIMIT = PersonaResolver.PERSONA_TEXT_LIMIT
     private const val PRIMARY_ROOM_MEMORY_LIMIT = 320
     private const val PRIMARY_STYLE_GUIDE_LIMIT = 640
     private const val STYLE_HISTORY_LIMIT = 6
