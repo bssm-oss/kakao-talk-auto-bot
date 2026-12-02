@@ -74,6 +74,16 @@
                     android:layout_marginTop="@dimen/space_1" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_open_conversation"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/touch_target"
+                    android:layout_marginTop="@dimen/space_2"
+                    android:text="대화 보기"
+                    android:textColor="@color/colorTextPrimary"
+                    app:strokeColor="@color/colorBorder" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_open_memories"
                     style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"

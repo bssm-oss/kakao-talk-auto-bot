@@ -36,6 +36,7 @@
             android:name=".DebugRoomActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MemoryActivity" />
+        <activity android:name=".ConversationActivity" />
         <activity
             android:name=".CreatePollingBotActivity"
             android:windowSoftInputMode="adjustResize" />

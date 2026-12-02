@@ -35,5 +35,9 @@ appId: com.example.kakaotalkautobot
 - tapOn: "ui-room"
 - assertVisible: "방 설정"
 - assertVisible: "이 방 페르소나"
+- scrollUntilVisible:
+    element:
+      id: "btn_open_memories"
+    direction: DOWN
 - assertVisible:
     id: "btn_open_memories"
