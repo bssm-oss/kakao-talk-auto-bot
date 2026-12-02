@@ -66,6 +66,11 @@ post() { # $1 방, $2 발화자, $3 내용
     --es room "'$1'" --es sender "'$2'" --es msg "'$3'" >/dev/null
 }
 
+post_kakao_group() { # $1 방, $2 발화자, $3 내용 — 방 이름이 대화 바로가기에만 있는 실제 카톡 단톡 모양
+  adbq shell am broadcast -a "$PKG.E2E_NOTIFY" -n "$PKG/.E2eNotifyReceiver" \
+    --es room "'$1'" --es sender "'$2'" --es msg "'$3'" --es shape kakao_group >/dev/null
+}
+
 wait_for() { # $1 설명, $2 초, $3 조건식(현재 셸에서 eval)
   local what=$1 secs=$2 cond=$3 i
   for i in $(seq 1 "$secs"); do
@@ -210,6 +215,13 @@ e8_no_crash() {
   ! adbq logcat -d | grep -E "FATAL EXCEPTION" -A3 | grep -qF "$PKG"
 }
 
+e9_kakao_group_room_name() {
+  fresh_app; start_app
+  post_kakao_group "e2e-단톡" "김태현" "단톡 모양 알림"
+  wait_for "단톡 방 이름으로 기록" 10 'has_log "[IN] [e2e-단톡] 김태현: 단톡 모양 알림"' &&
+    [ "$(in_count e2e-단톡)" = "1" ]
+}
+
 f1_room_log_keeps_every_message() {
   fresh_app; start_app
   local i
@@ -282,6 +294,7 @@ want E4 && { e4_keyword_trigger; result "E4 키워드가 있을 때만 답장" $
 want E5 && { e5_blocked_sender; result "E5 차단 발화자에게는 답장 안 함" $?; }
 want E6 && { e6_duplicate_guard; result "E6 같은 알림 두 번이면 답장 한 번" $?; }
 want E7 && { e7_burst_keeps_order; result "E7 연속 15건 순서대로 수집" $?; }
+want E9 && { e9_kakao_group_room_name; result "E9 단톡 모양 알림은 단톡 방 이름으로 기록" $?; }
 want F1 && { f1_room_log_keeps_every_message; result "F1 모든 메시지가 방 기록에 쌓인다" $?; }
 if [ -n "${HIVE_API_KEY:-}" ]; then
   want H1 && { h1_hive_reply_roundtrip; result "H1 Hive 답장이 RemoteInput 으로 전송된다" $?; }

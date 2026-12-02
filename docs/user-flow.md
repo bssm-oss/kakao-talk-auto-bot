@@ -52,6 +52,8 @@ Gemma가 만든 첫 문장을 바로 보내지 않고 primary/style_rewrite/huma
 
 보내기 전 승인 UI는 두지 않습니다. 전역/방별 OFF 상태가 아니고, 방 설정/발화자 조건/트리거/AI 판단 조건을 통과하면 자동으로 답장을 전송합니다.
 
+알림의 방 이름은 `KakaoNotificationParser` 가 `conversationTitle` → `hiddenConversationTitle` → `subText` → `summaryText` → 대화 바로가기 이름(`shortLabel`, Android 12+) → `title` 순서로 처음 값이 있는 것을 씁니다. 발화자는 MessagingStyle 마지막 메시지의 `sender`, 없으면 `title` 입니다. 단톡 알림에서 대화 바로가기 이름이 방 이름인지는 아직 실기기로 확인하지 않았습니다. 확인용으로 debug 빌드만 카카오톡 알림의 모양(방 이름 후보, 발화자, extras 키 등)을 앱 내부 `files/diag/kakao_notifications.jsonl` 에 마지막 300줄까지 남기며, 메시지 본문은 넣지 않습니다.
+
 카카오톡 알림이 같은 메시지를 짧은 시간 안에 반복 갱신해도 같은 방/발화자/메시지에 대한 자동 답장은 한 번만 생성합니다. 같은 방 안에서는 답장 생성과 전송을 순서대로 처리합니다.
 
 OFF 상태에서는 답장만 멈추고, 메시지 수집과 세션 갱신은 유지합니다.
