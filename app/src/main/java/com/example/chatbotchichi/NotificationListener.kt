@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.service.notification.NotificationListenerService
@@ -60,6 +61,8 @@ class NotificationListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         super.onNotificationPosted(sbn)
         if (sbn.packageName != "com.kakao.talk" && sbn.packageName != packageName && sbn.packageName != "com.android.shell") return
+        // 카톡의 묶음 요약 알림(제목 없음, "새 메시지" 류 본문)은 메시지가 아니다. 그대로 두면 '알수없음' 방이 생긴다.
+        if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         Log.d("AutoReply-Listener", "callback main=${Looper.myLooper() == Looper.getMainLooper()}")
 
         val lastTime = processedNotifications[sbn.key] ?: 0L
@@ -75,48 +78,60 @@ class NotificationListener : NotificationListenerService() {
 
         try {
             val extras = sbn.notification.extras ?: return
-            var msg = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-            if (msg.isNullOrBlank()) {
-                msg = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            }
-            val conversationTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
-            var room = conversationTitle?.trim()
-            var sender = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "알수없음"
-
-            val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
-            if (!messages.isNullOrEmpty()) {
-                val last = messages.last()
-                if (last is Bundle) {
-                    val text = last.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-                    val senderName = last.getCharSequence("sender")?.toString()
-                    if (!text.isNullOrBlank()) msg = text
-                    if (!senderName.isNullOrBlank()) sender = senderName
-                }
-            }
-            if (room.isNullOrBlank()) room = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()?.trim()
-            if (room.isNullOrBlank()) room = extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()?.trim()
-            if (room.isNullOrBlank()) room = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
-            if (!msg.isNullOrBlank() && room == sender) {
-                val idx = msg.indexOf(": ")
-                if (idx in 1..40) {
-                    val possibleSender = msg.substring(0, idx).trim()
-                    val possibleMsg = msg.substring(idx + 2).trim()
-                    if (possibleSender.isNotBlank() && possibleMsg.isNotBlank()) {
-                        sender = possibleSender
-                        msg = possibleMsg
-                    }
+            val fields = readFields(sbn, extras)
+            val parsed = KakaoNotificationParser.parse(fields)
+            if (BuildConfig.DEBUG && sbn.packageName == "com.kakao.talk") {
+                KakaoNotificationDiag.line(sbn, extras, fields, parsed?.room)?.let { line ->
+                    val dir = filesDir
+                    incomingQueue.submit { KakaoNotificationDiag.append(dir, line) }
                 }
             }
 
-            if (msg.isNullOrBlank()) return
-            if (room.isNullOrBlank()) room = sender
+            if (parsed == null) return
+            val (room, sender, msg, isGroup) = parsed
             SessionManager.bindSession(this, room, sbn.notification, sbn.packageName)
-            val incomingRoom = room
-            val incomingMsg = msg
-            val replier = SessionReplier(this, incomingRoom, false)
-            incomingQueue.submit { processIncoming(incomingRoom, incomingMsg, sender, incomingRoom != sender, replier) }
+            val replier = SessionReplier(this, room, false)
+            incomingQueue.submit { processIncoming(room, msg, sender, isGroup, replier) }
         } catch (error: Throwable) {
             Log.e("AutoReply-Listener", "알림 처리 실패", error)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readFields(sbn: StatusBarNotification, extras: Bundle): KakaoNotificationFields {
+        fun string(key: String) = extras.getCharSequence(key)?.toString()
+        val last = extras.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
+        return KakaoNotificationFields(
+            title = string(Notification.EXTRA_TITLE),
+            text = string(Notification.EXTRA_TEXT),
+            bigText = string(Notification.EXTRA_BIG_TEXT),
+            conversationTitle = string(Notification.EXTRA_CONVERSATION_TITLE),
+            hiddenConversationTitle = string("android.hiddenConversationTitle"),
+            subText = string(Notification.EXTRA_SUB_TEXT),
+            summaryText = string(Notification.EXTRA_SUMMARY_TEXT),
+            isGroupConversation = if (extras.containsKey(Notification.EXTRA_IS_GROUP_CONVERSATION)) {
+                extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)
+            } else {
+                null
+            },
+            lastMessageSender = last?.getCharSequence("sender")?.toString(),
+            lastMessageText = last?.getCharSequence("text")?.toString(),
+            shortcutLabel = conversationShortcutLabel(sbn.key)
+        )
+    }
+
+    /** 대화 바로가기의 이름(API 31+). 읽지 못하면 null. */
+    private fun conversationShortcutLabel(key: String): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        return try {
+            val ranking = Ranking()
+            if (currentRanking?.getRanking(key, ranking) == true) {
+                ranking.conversationShortcutInfo?.shortLabel?.toString()
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
