@@ -84,6 +84,14 @@ class DebugRoomActivity : AppCompatActivity() {
         editRoomName.setText(initialRoomName)
         bindRoom(initialRoomName)
 
+        findViewById<MaterialButton>(R.id.btn_open_conversation).setOnClickListener {
+            val roomName = editRoomName.text?.toString()?.trim().orEmpty()
+            if (roomName.isBlank()) {
+                Toast.makeText(this, "방 이름을 먼저 입력하세요.", Toast.LENGTH_SHORT).show()
+            } else {
+                startActivity(android.content.Intent(this, ConversationActivity::class.java).putExtra("room", roomName))
+            }
+        }
         findViewById<MaterialButton>(R.id.btn_open_memories).setOnClickListener {
             val roomName = editRoomName.text?.toString()?.trim().orEmpty()
             if (roomName.isBlank()) {

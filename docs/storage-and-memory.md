@@ -82,3 +82,5 @@
 후보 응답 통계는 primary/style_rewrite/human_style/compact/emergency 및 규칙 기반 후보 source 별로 누적합니다. 저장되는 값은 source 이름, 생성 횟수, 선택 횟수, 빈 응답 횟수, 품질 게이트 미달 횟수, 총/최대 생성 시간뿐입니다. 이 값은 실기기에서 어떤 후보 전략이 느리거나 자주 비는지 확인하기 위한 운영 지표이며, 대화 본문이나 모델 raw output 을 장기 저장하지 않습니다. 샘플이 충분히 쌓인 source 는 다음 후보 선택에서 작은 신뢰도 보정값으로만 반영합니다.
 
 `replyToRoomDetailed` 는 Boolean 대신 `SendResult(sent, reason)` 을 반환합니다. 기존 `replyToRoom` Boolean API는 유지하지만, 엔진 보조 로그와 통계는 상세 reason을 사용해 AI 생성 성공 후 카카오톡 전송 단계에서 막힌 원인을 추적합니다.
+
+대화 보기 화면은 `room_log` 를 읽기만 하며 새로 저장하는 것이 없습니다. 생성 중 표시(`REPLY_STATE`)도 저장 없이 앱 안 브로드캐스트로만 전달합니다.

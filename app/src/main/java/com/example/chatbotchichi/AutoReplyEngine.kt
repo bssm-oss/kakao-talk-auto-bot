@@ -56,6 +56,8 @@ object AutoReplyEngine {
         }
 
         replyScope.launch {
+            broadcastReplyState(context, ReplyState(room, true, personaNameFor(context, config)))
+            try {
             mutexForRoom(room).withLock {
                 val history = RoomStore.recentMessages(context, room, limit = 40).let { messages ->
                     if (messages.isNotEmpty()) {
@@ -118,7 +120,28 @@ object AutoReplyEngine {
                     }
                 }
             }
+            } finally {
+                broadcastReplyState(context, ReplyState(room, false))
+            }
         }
+    }
+
+    private fun personaNameFor(context: Context, config: AutoReplyConfig): String? = try {
+        val id = PersonaResolver.effectivePersonaId(config.personaId, AppSettings.getAiConfig(context).defaultPersonaId)
+        PersonaResolver.resolvePack(id, PersonaRepository.builtins(context))?.displayName
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun broadcastReplyState(context: Context, state: ReplyState) {
+        val intent = android.content.Intent(ReplyState.ACTION).setPackage(context.packageName)
+        ReplyState.toExtras(state).forEach { (k, v) ->
+            when (v) {
+                is String -> intent.putExtra(k, v)
+                is Boolean -> intent.putExtra(k, v)
+            }
+        }
+        context.sendBroadcast(intent)
     }
 
     private fun mutexForRoom(room: String): Mutex {

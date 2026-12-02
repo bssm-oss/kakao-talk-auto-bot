@@ -1,0 +1,25 @@
+appId: com.example.kakaotalkautobot
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "상태"
+    timeout: 15000
+- tapOn: "대상 방 관리"
+- tapOn:
+    id: "input_room_name"
+- inputText: "chat-room"
+- tapOn:
+    id: "btn_add_room"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "chat-room"
+    direction: DOWN
+- tapOn: "chat-room"
+- assertVisible: "방 설정"
+- tapOn:
+    id: "btn_open_conversation"
+- assertVisible: "대화 보기"
+- assertVisible: "chat-room"
+- assertVisible: "아직 주고받은 메시지가 없습니다.*"
