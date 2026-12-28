@@ -6,7 +6,8 @@
 #   ./gradlew assembleDebug
 #   scripts/e2e-emulator.sh                # 기본 시나리오(네트워크 없음)
 #   scripts/e2e-emulator.sh --only E3      # 시나리오 하나만
-#   HIVE_API_KEY=... scripts/e2e-emulator.sh   # Hive 시나리오(H1~H4)까지. 키는 에뮬레이터 앱 저장소에만 쓰고 출력하지 않는다.
+#   NVIDIA_API_KEY=... scripts/e2e-emulator.sh # 원격 시나리오(H1~H4)까지. NVIDIA_MODEL 로 모델 변경. 키가 없고 HIVE_API_KEY 가 있으면 Hive 로 돈다.
+#                                              # 키는 에뮬레이터 앱 저장소에만 쓰고 출력하지 않는다.
 #
 # 결과: 시나리오마다 PASS/FAIL 한 줄, 마지막에 합계. 하나라도 FAIL 이면 종료 코드 1.
 # 요약 파일: outputs/e2e/<시각>-summary.txt
@@ -115,10 +116,12 @@ room_log_count() { # $1 = 방 이름 → files/room_log 의 그 방 줄 수
   echo 0
 }
 
-seed_hive() { # HIVE_API_KEY 를 앱 저장소에만 쓴다(화면·로그에 내지 않음)
+seed_remote() { # NVIDIA_API_KEY(없으면 HIVE_API_KEY)를 앱 저장소에만 쓴다(화면·로그에 내지 않음)
+  local t=hive m="${HIVE_MODEL:-deepseek-ai/deepseek-v4.1-flash-1017}" k="${HIVE_API_KEY:-}"
+  if [ -n "${NVIDIA_API_KEY:-}" ]; then t=nvidia; m="${NVIDIA_MODEL:-qwen/qwen4-35b-a3b}"; k="$NVIDIA_API_KEY"; fi
   ( umask 077
-    printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <string name="type">hive</string>\n    <string name="hive_model">%s</string>\n    <string name="hive_api_key">%s</string>\n</map>\n' \
-      "${HIVE_MODEL:-deepseek-ai/deepseek-v4.1-flash-1017}" "$HIVE_API_KEY" > "$TMP/rp.xml" )
+    printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <string name="type">%s</string>\n    <string name="%s_model">%s</string>\n    <string name="%s_api_key">%s</string>\n</map>\n' \
+      "$t" "$t" "$m" "$t" "$k" > "$TMP/rp.xml" )
   push_file "$TMP/rp.xml" "shared_prefs/RemoteProviderPrefs.xml"
   rm -f "$TMP/rp.xml"
 }
@@ -229,15 +232,18 @@ f1_room_log_keeps_every_message() {
   wait_for "방 기록 3줄" 20 '[ "$(room_log_count e2e-기록방)" = 3 ]'
 }
 
-h1_hive_reply_roundtrip() {
-  fresh_app; seed_hive; provider_room "e2e-하이브방" "heo-dongun"; start_app
-  post "e2e-하이브방" "민수" "오늘 저녁 뭐 먹을래?"
-  wait_for "Hive 답장 도착" 60 '[ -n "$(reply_for e2e-하이브방)" ]' &&
-    echo "    답장: $(reply_for e2e-하이브방)" | tee -a "$SUMMARY"
+h1_remote_reply_roundtrip() {
+  fresh_app; seed_remote; provider_room "e2e-하이브방" "heo-dongun"; start_app
+  post "e2e-하이브방" "민수" "나 오늘 발표 망했어"
+  wait_for "원격 답장 도착" 60 '[ -n "$(reply_for e2e-하이브방)" ]' || return 1
+  local r
+  r=$(reply_for e2e-하이브방)
+  echo "    답장: $r" | tee -a "$SUMMARY"
+  printf '%s' "$r" | python3 -c 'import sys,re; sys.exit(0 if re.search("[\uac00-\ud7a3]", sys.stdin.read()) else 1)'
 }
 
 h2_persona_hikari_voice() {
-  fresh_app; seed_hive; provider_room "e2e-히카리방" "hikari"; start_app
+  fresh_app; seed_remote; provider_room "e2e-히카리방" "hikari"; start_app
   post "e2e-히카리방" "민수" "뭐 하고 있어?"
   wait_for "히카리 답장 도착" 60 '[ -n "$(reply_for e2e-히카리방)" ]' || return 1
   local r
@@ -248,7 +254,7 @@ h2_persona_hikari_voice() {
 }
 
 h3_memory_used_only_for_this_room() {
-  fresh_app; seed_hive; provider_room "e2e-기억방" "heo-dongun"
+  fresh_app; seed_remote; provider_room "e2e-기억방" "heo-dongun"
   cat > "$TMP/mem.json" <<'EOF'
 [{"id":"m1","scope":"PERSON","room":"e2e-기억방","person":"민수","text":"고양이 이름은 나비","source":"user","pinned":true,"createdAt":1,"updatedAt":1},
  {"id":"m2","scope":"PERSON","room":"e2e-다른방","person":"민수","text":"고양이 이름은 초코","source":"user","pinned":true,"createdAt":1,"updatedAt":1}]
@@ -268,7 +274,7 @@ EOF
 }
 
 h4_memory_grows_from_conversation() {
-  fresh_app; seed_hive; start_app
+  fresh_app; seed_remote; start_app
   local i lines
   lines=("지우|이번 스터디 언제 해?" "민수|매주 목요일 저녁 8시에 하자" "지우|장소는?" "민수|학교 도서관 3층 세미나실"
          "수아|나 다음 주는 시험이라 못 가" "민수|교재는 코틀린 인 액션" "지우|나 커피 알레르기 있어서 카페는 빼줘" "민수|알겠어 도서관으로"
@@ -296,13 +302,13 @@ want E6 && { e6_duplicate_guard; result "E6 같은 알림 두 번이면 답장 �
 want E7 && { e7_burst_keeps_order; result "E7 연속 15건 순서대로 수집" $?; }
 want E9 && { e9_kakao_group_room_name; result "E9 단톡 모양 알림은 단톡 방 이름으로 기록" $?; }
 want F1 && { f1_room_log_keeps_every_message; result "F1 모든 메시지가 방 기록에 쌓인다" $?; }
-if [ -n "${HIVE_API_KEY:-}" ]; then
-  want H1 && { h1_hive_reply_roundtrip; result "H1 Hive 답장이 RemoteInput 으로 전송된다" $?; }
+if [ -n "${NVIDIA_API_KEY:-}" ] || [ -n "${HIVE_API_KEY:-}" ]; then
+  want H1 && { h1_remote_reply_roundtrip; result "H1 원격 답장이 RemoteInput 으로 전송된다" $?; }
   want H2 && { h2_persona_hikari_voice; result "H2 히카리 페르소나 방 답장" $?; }
   want H3 && { h3_memory_used_only_for_this_room; result "H3 이 방 기억만 답장에 쓴다" $?; }
   want H4 && { h4_memory_grows_from_conversation; result "H4 대화가 쌓이면 기억이 자동으로 생긴다" $?; }
 else
-  skip "H1~H4 (HIVE_API_KEY 없음)"
+  skip "H1~H4 (NVIDIA_API_KEY·HIVE_API_KEY 없음)"
 fi
 want E8 && { e8_no_crash; result "E8 앱 크래시 없음" $?; }
 

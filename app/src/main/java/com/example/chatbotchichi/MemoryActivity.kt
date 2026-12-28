@@ -60,7 +60,7 @@ class MemoryActivity : AppCompatActivity() {
         list.removeAllViews()
         val rows = MemoryRows.build(dir, room)
         if (rows.isEmpty()) {
-            list.addView(row("아직 쌓인 기억이 없습니다. 대화가 쌓이면(Hive 사용 시) 자동으로 추가되고, 아래에서 직접 넣을 수 있습니다.", null))
+            list.addView(row("아직 쌓인 기억이 없습니다. 대화가 쌓이면(원격 엔진 사용 시) 자동으로 추가되고, 아래에서 직접 넣을 수 있습니다.", null))
         }
         rows.forEach { r -> list.addView(row(r.label) { confirmRemove(r) }) }
     }

@@ -194,7 +194,7 @@
                     android:minHeight="48dp" />
 
                 <LinearLayout
-                    android:id="@+id/group_hive"
+                    android:id="@+id/group_remote"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
@@ -205,10 +205,10 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_3"
-                        android:hint="Hive 모델">
+                        android:hint="모델 이름">
 
                         <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/input_hive_model"
+                            android:id="@+id/input_remote_model"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:imeOptions="actionNext"
@@ -216,22 +216,22 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layout_hive_key"
+                        android:id="@+id/layout_remote_key"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_3"
-                        android:hint="Hive API 키">
+                        android:hint="API 키">
 
                         <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/input_hive_key"
+                            android:id="@+id/input_remote_key"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textPassword" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_test_hive"
+                        android:id="@+id/btn_test_remote"
                         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -241,7 +241,7 @@
                         app:strokeColor="@color/colorPrimary" />
 
                     <TextView
-                        android:id="@+id/text_hive_status"
+                        android:id="@+id/text_remote_status"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/space_2"
