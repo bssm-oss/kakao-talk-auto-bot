@@ -9,21 +9,21 @@ appId: com.example.kakaotalkautobot
     direction: DOWN
 - tapOn:
     id: "spinner_provider"
-- tapOn: "Hive (원격)"
+- tapOn: "NVIDIA (원격)"
 - scrollUntilVisible:
     element:
-      id: "input_hive_key"
+      id: "input_remote_key"
     direction: DOWN
 - tapOn:
-    id: "input_hive_key"
+    id: "input_remote_key"
 - inputText: "invalid-test-key"
 - hideKeyboard
 - scrollUntilVisible:
     element:
-      id: "btn_test_hive"
+      id: "btn_test_remote"
     direction: DOWN
 - tapOn:
-    id: "btn_test_hive"
+    id: "btn_test_remote"
 - extendedWaitUntil:
     visible: "연결 시험 결과:.*"
     timeout: 40000
@@ -35,6 +35,6 @@ appId: com.example.kakaotalkautobot
 - assertVisible: "AI 자동 답장"
 - scrollUntilVisible:
     element:
-      text: "응답 엔진: Hive 원격.*"
+      text: "응답 엔진: NVIDIA 원격.*"
     direction: DOWN
-- assertVisible: "응답 엔진: Hive 원격.*"
+- assertVisible: "응답 엔진: NVIDIA 원격.*"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hive API 키(RemoteProviderPrefs)는 클라우드 백업과 기기 이전에서 제외한다. -->
+<!-- 원격 API 키(RemoteProviderPrefs)는 클라우드 백업과 기기 이전에서 제외한다. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="RemoteProviderPrefs.xml"/>

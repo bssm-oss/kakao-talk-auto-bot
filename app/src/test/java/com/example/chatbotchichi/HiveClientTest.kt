@@ -95,6 +95,8 @@ class HiveClientTest {
         assertEquals("none", json.getString("reasoning_effort"))
         assertEquals(64, json.getInt("max_completion_tokens"))
         assertFalse(json.has("max_tokens"))
+        assertFalse(json.has("temperature"))
+        assertEquals(0.3, JSONObject(HiveClient.buildRequestBody("m-1", "안녕", 64, temperature = 0.3)).getDouble("temperature"), 0.0)
         val message = json.getJSONArray("messages").getJSONObject(0)
         assertEquals("user", message.getString("role"))
         assertEquals("안녕", message.getString("content"))

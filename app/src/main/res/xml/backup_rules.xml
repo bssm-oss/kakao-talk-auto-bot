@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 기본 백업 범위는 그대로 두고 Hive API 키(RemoteProviderPrefs)만 뺀다. include 를 쓰면 그 항목만 백업되므로 exclude 만 둔다. -->
+<!-- 기본 백업 범위는 그대로 두고 원격 API 키(RemoteProviderPrefs)만 뺀다. include 를 쓰면 그 항목만 백업되므로 exclude 만 둔다. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="RemoteProviderPrefs.xml"/>
 </full-backup-content>

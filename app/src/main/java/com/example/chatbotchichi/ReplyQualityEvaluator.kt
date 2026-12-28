@@ -1,6 +1,8 @@
 package com.example.kakaotalkautobot
 
 object ReplyQualityEvaluator {
+    private val FOREIGN_SCRIPT = Regex("[\\u4E00-\\u9FFF\\u3040-\\u30FF]")
+
     data class Candidate(
         val source: String,
         val raw: String,
@@ -25,6 +27,9 @@ object ReplyQualityEvaluator {
 
         if (normalized.isBlank()) {
             return Candidate(source, raw, normalized, 0, listOf("blank"), latencyMs)
+        }
+        if (FOREIGN_SCRIPT.containsMatchIn(normalized) && !FOREIGN_SCRIPT.containsMatchIn(message)) {
+            return Candidate(source, raw, normalized, 0, listOf("foreign_script"), latencyMs)
         }
         if (normalized.length > 90) {
             score -= 18

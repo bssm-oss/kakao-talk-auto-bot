@@ -179,7 +179,7 @@ class NotificationListener : NotificationListenerService() {
 
     private fun extractMemoryInBackground(room: String) {
         val settings = RemoteProvider.load(this)
-        if (!settings.usesHive) return
+        if (!settings.usesRemote) return
         val files = filesDir
         extractExecutor.execute {
             try {
@@ -189,7 +189,8 @@ class NotificationListener : NotificationListenerService() {
                     File(files, "memory_extract_state.json"),
                     room
                 ) { prompt ->
-                    HiveClient.complete(HiveClient.DEFAULT_ENDPOINT, settings.hiveApiKey, settings.hiveModel, prompt, 300).text
+                    val engine = settings.engine ?: return@run null
+                    HiveClient.complete(engine.endpoint, settings.apiKey, settings.model, prompt, 300, temperature = engine.temperature).text
                 }
                 if (added > 0) Log.d("AutoReply-Memory", "기억 자동 추가 $added 개")
             } catch (error: Throwable) {
