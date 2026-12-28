@@ -86,17 +86,11 @@ android {
             jvmTarget.set(JvmTarget.JVM_11)
         }
     }
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-        }
-    }
     defaultConfig {
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += providers.gradleProperty("abi").getOrElse("arm64-v8a")
         }
     }
-    ndkVersion = "27.0.12077973"
 }
 
 dependencies {
