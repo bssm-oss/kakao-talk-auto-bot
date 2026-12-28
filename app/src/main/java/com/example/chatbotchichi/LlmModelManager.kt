@@ -6,8 +6,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 
 object LlmModelManager {
     private const val TAG = "LlmModelManager"
@@ -89,63 +92,84 @@ object LlmModelManager {
         source: ModelSource = DEFAULT_MODEL,
         onProgress: (Int) -> Unit = {}
     ): Result<File> = withContext(Dispatchers.IO) {
-        val outputFile = getModelFile(context, source)
+        Log.i(TAG, "Downloading model from: ${source.downloadUrl}")
+        val token = BuildConfig.HF_TOKEN.trim().ifEmpty { null }
+        val result = downloadTo(source, getModelFile(context, source), token, onProgress)
+        result.onSuccess { Log.i(TAG, "Download ready: ${it.length() / 1024 / 1024}MB") }
+            .onFailure { Log.e(TAG, "Download failed", it) }
+    }
+
+    private val downloading = AtomicBoolean(false)
+
+    /**
+     * 막히는 순수 IO. 끊기면 .part 를 남겨 다음에 Range 로 이어받는다.
+     * 화면을 돌리거나 나가도 받기는 계속되므로, 같은 .part 에 둘이 쓰지 않게 한 번에 하나만 받는다.
+     */
+    internal fun downloadTo(
+        source: ModelSource,
+        outputFile: File,
+        token: String?,
+        onProgress: (Int) -> Unit = {}
+    ): Result<File> {
+        if (!downloading.compareAndSet(false, true)) return Result.failure(IOException("이미 받는 중입니다"))
         val partialFile = File(outputFile.parentFile, "${outputFile.name}.part")
-
-        if (validateModelFile(outputFile, source, verifyChecksum = true).isUsable) {
-            Log.i(TAG, "Model already exists and is complete: ${outputFile.absolutePath}")
-            return@withContext Result.success(outputFile)
+        val expected = source.expectedSizeBytes
+        return try {
+            if (validateModelFile(outputFile, source, verifyChecksum = true).isUsable) return Result.success(outputFile)
+            if (partialFile.length() > expected) partialFile.delete()
+            if (partialFile.length() != expected) fetchInto(source, partialFile, token, onProgress)
+            if (partialFile.length() < expected) {
+                return Result.failure(IOException("download interrupted at ${partialFile.length()}/$expected"))
+            }
+            val validation = validateModelFile(partialFile, source, verifyChecksum = true)
+            if (!validation.isUsable) {
+                partialFile.delete()
+                return Result.failure(Exception("Downloaded model failed validation: ${validation.message}"))
+            }
+            outputFile.delete()
+            if (!partialFile.renameTo(outputFile)) {
+                partialFile.copyTo(outputFile, overwrite = true)
+                partialFile.delete()
+            }
+            writeChecksumSidecar(outputFile, source.sha256)
+            Result.success(outputFile)
+        } catch (e: Exception) {
+            Result.failure(e)
+        } finally {
+            downloading.set(false)
         }
+    }
 
+    private fun fetchInto(source: ModelSource, partialFile: File, token: String?, onProgress: (Int) -> Unit) {
+        val resumeFrom = partialFile.length()
+        val connection = URL(source.downloadUrl).openConnection() as HttpURLConnection
         try {
-            partialFile.delete()
-            Log.i(TAG, "Downloading model from: ${source.downloadUrl}")
-            val url = URL(source.downloadUrl)
-            val connection = url.openConnection()
             connection.connectTimeout = 15_000
             connection.readTimeout = 60_000
-            val hfToken = BuildConfig.HF_TOKEN.trim()
-            if (hfToken.isNotEmpty()) {
-                connection.setRequestProperty("Authorization", "Bearer $hfToken")
-            }
-            connection.connect()
-
-            val totalBytes = connection.contentLengthLong
-            var downloadedBytes = 0L
-
-            connection.getInputStream().use { input ->
-                FileOutputStream(partialFile).use { output ->
-                    val buffer = ByteArray(8 * 1024)
-                    var bytesRead: Int
-                    while (input.read(buffer).also { bytesRead = it } != -1) {
-                        output.write(buffer, 0, bytesRead)
-                        downloadedBytes += bytesRead
-                        if (totalBytes > 0) {
-                            val progress = (downloadedBytes.toDouble() / totalBytes * 100).toInt()
-                            onProgress(progress.coerceIn(0, 100))
+            if (!token.isNullOrEmpty()) connection.setRequestProperty("Authorization", "Bearer $token")
+            if (resumeFrom > 0) connection.setRequestProperty("Range", "bytes=$resumeFrom-")
+            val code = connection.responseCode
+            if (code != 200 && code != 206) throw IOException("http $code")
+            val append = code == 206 && resumeFrom > 0
+            var downloaded = if (append) resumeFrom else 0L
+            var lastPercent = -1
+            connection.inputStream.use { input ->
+                FileOutputStream(partialFile, append).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val percent = (downloaded * 100 / source.expectedSizeBytes).toInt().coerceIn(0, 100)
+                        if (percent != lastPercent) {
+                            lastPercent = percent
+                            onProgress(percent)
                         }
                     }
                 }
             }
-
-            val validation = validateModelFile(partialFile, source, verifyChecksum = true)
-            if (validation.isUsable) {
-                outputFile.delete()
-                if (!partialFile.renameTo(outputFile)) {
-                    partialFile.copyTo(outputFile, overwrite = true)
-                    partialFile.delete()
-                }
-                writeChecksumSidecar(outputFile, source.sha256)
-                Log.i(TAG, "Download complete: ${outputFile.length() / 1024 / 1024}MB")
-                Result.success(outputFile)
-            } else {
-                partialFile.delete()
-                Result.failure(Exception("Downloaded model failed validation: ${validation.message}"))
-            }
-        } catch (e: Exception) {
-            partialFile.delete()
-            Log.e(TAG, "Download failed", e)
-            Result.failure(e)
+        } finally {
+            connection.disconnect()
         }
     }
 

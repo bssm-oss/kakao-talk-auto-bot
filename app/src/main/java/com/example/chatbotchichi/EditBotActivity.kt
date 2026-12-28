@@ -106,7 +106,7 @@ class EditBotActivity : AppCompatActivity() {
                 Toast.makeText(this, "이미 모델이 설치되어 있습니다.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            downloadModel()
+            confirmMeteredThenDownload()
         }
 
         btnTestRemote.setOnClickListener { testRemote() }
@@ -213,6 +213,20 @@ class EditBotActivity : AppCompatActivity() {
         textGroundingSummary.text = "현재 메시지, 사용자 예시, 방별 말투, 최근 대화, 방 메모, 자동 메모리 요약을 함께 참고해 답장합니다."
     }
 
+    private fun confirmMeteredThenDownload() {
+        val manager = getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        if (manager?.isActiveNetworkMetered != true) {
+            downloadModel()
+            return
+        }
+        val gb = "%.1f".format(LlmModelManager.DEFAULT_MODEL.expectedSizeBytes / 1_000_000_000.0)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setMessage("데이터 요금이 나올 수 있는 연결(모바일 데이터 등)입니다. 약 ${gb}GB 를 받을까요?")
+            .setPositiveButton("계속") { _, _ -> downloadModel() }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
     private fun downloadModel() {
         lifecycleScope.launch {
             if (!LlmEngine.isRuntimeSupportedOnCurrentDevice()) {
@@ -227,8 +241,10 @@ class EditBotActivity : AppCompatActivity() {
             LlmModelManager.downloadModel(
                 this@EditBotActivity,
                 onProgress = { progress ->
-                    progressModelDownload.progress = progress
-                    textDownloadProgress.text = "다운로드 중... $progress%"
+                    runOnUiThread {
+                        progressModelDownload.progress = progress
+                        textDownloadProgress.text = "다운로드 중... $progress%"
+                    }
                 }
             ).onSuccess { file ->
                 progressModelDownload.visibility = View.GONE
@@ -284,7 +300,10 @@ class EditBotActivity : AppCompatActivity() {
                 defaultPersonaId = defaultPersonaChoices.getOrNull(spinnerDefaultPersona.selectedItemPosition)?.id.orEmpty()
             )
         )
-        RemoteProvider.save(this, formSettings())
+        val remote = formSettings()
+        RemoteProvider.save(this, remote)
+        // 원격으로 저장하면 로컬 모델을 내려 메모리를 돌려준다(free 는 lock 을 기다릴 수 있어 백그라운드에서).
+        if (remote.usesRemote) Thread { LlmEngine.free() }.start()
         StyleProfileStore.setUserLearnedStyleEnabled(this, switchLearnedUserStyle.isChecked)
         StyleProfileStore.saveUserLearnedStyleOverride(this, editLearnedUserStyle.text?.toString().orEmpty())
         updateModelStatus()
