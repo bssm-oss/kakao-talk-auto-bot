@@ -8,6 +8,7 @@
   - `assembleDebug`
   - `assembleRelease`
   - 테스트/린트/APK 아티팩트 업로드
+  - Android SDK 는 `android-actions/setup-android@v4` 로 준비한다. v3 은 없어진 `tools` 패키지를 받으려다 실패한다
 - `Maestro UI Test`
   - 현재는 GitHub-hosted 에뮬레이터 인식 문제 때문에 `workflow_dispatch` 수동 실행 전용
   - 로컬 또는 별도 안정화 후 다시 PR/릴리즈 게이트에 편입
