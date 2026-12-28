@@ -52,4 +52,12 @@ class LlmModelManagerTest {
             File(file.parentFile, "${file.name}.sha256").delete()
         }
     }
+
+    /** main 주소는 파일이 바뀌면 크기·해시 검증에 걸려 다운로드가 항상 실패한다(2026-12-14 에 실제로 바뀜). */
+    @Test
+    fun downloadUrls_arePinnedToCommit() {
+        listOf(LlmModelManager.DEFAULT_MODEL, LlmModelManager.TEST_MODEL).forEach {
+            assertTrue(it.downloadUrl, Regex("/resolve/[0-9a-f]{40}/").containsMatchIn(it.downloadUrl))
+        }
+    }
 }

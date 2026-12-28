@@ -22,16 +22,17 @@ object LlmModelManager {
         val sha256: String = ""
     )
 
+    // 주소는 커밋으로 고정한다. main 은 파일이 바뀌면 크기·해시 검증에 걸려 다운로드가 항상 실패한다.
     val DEFAULT_MODEL = ModelSource(
         name = "Gemma-4-E2B-it-LiteRT-LM",
-        downloadUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm",
+        downloadUrl = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/0cf3bf1bda4b23e529296ca85ea8ba97807e027c/gemma-4-E2B-it.litertlm",
         expectedSizeBytes = 2_588_147_712L,
         sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
     )
 
     val TEST_MODEL = ModelSource(
         name = "Qwen3-0.6B-LiteRT",
-        downloadUrl = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B.litertlm",
+        downloadUrl = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/a3c5d805ae362dff7f580bc25f2dfb9a5a7eaa76/Qwen3-0.6B.litertlm",
         expectedSizeBytes = 614_236_160L,
         sha256 = "555579ff2f4fd13379abe69c1c3ab5200f7338bc92471557f1d6614a6e5ab0b4"
     )
