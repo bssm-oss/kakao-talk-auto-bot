@@ -80,8 +80,6 @@
 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-- NDK 27 이상 필요 (앱 내 네이티브 컴포넌트 빌드용)
-- CMake 3.22 이상 필요
 - LiteRT-LM Android SDK를 사용합니다
 - 로컬 Hugging Face 토큰이 필요하면 프로젝트 루트 `.env` 에 `HF_TOKEN=...` 형식으로 넣습니다 (`.env` 는 gitignore 처리됨)
 
@@ -99,5 +97,3 @@
 ## 라이선스
 
 이 프로젝트는 [MIT License](LICENSE)를 따릅니다.
-
-llama.cpp는 [MIT License](https://github.com/ggml-org/llama.cpp)를 따릅니다.

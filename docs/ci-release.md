@@ -10,6 +10,7 @@
   - 테스트/린트/APK 아티팩트 업로드
 - `Maestro UI Test`
   - 현재는 GitHub-hosted 에뮬레이터 인식 문제 때문에 `workflow_dispatch` 수동 실행 전용
+  - x86_64 에뮬레이터에 설치하므로 `./gradlew assembleDebug -Pabi=x86_64` 로 빌드한다
   - 로컬 또는 별도 안정화 후 다시 PR/릴리즈 게이트에 편입
   - JUnit 결과, debug output, 테스트 아티팩트, logcat 업로드
 

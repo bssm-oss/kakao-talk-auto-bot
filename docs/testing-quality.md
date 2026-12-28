@@ -205,6 +205,7 @@ UI 문구를 바꾸면 관련 Maestro 흐름도 같이 고쳐야 합니다.
 
 ### 에뮬레이터 검증
 
+- 기본 debug APK 는 arm64-v8a 만 담는다. x86_64 에뮬레이터(인텔 맥·CI)는 `./gradlew assembleDebug -Pabi=x86_64` 로 빌드한다
 - [ ] `connectedDebugAndroidTest` 통과, 단 LiteRT-LM 생성 테스트 skip은 실기기 필요로 기록
 - [ ] Maestro 메인/응답 설정/대상 방/방 메모리 흐름 통과
 - [ ] 앱 실제 런처가 `com.example.kakaotalkautobot/.MainActivity` 로 확인됨
