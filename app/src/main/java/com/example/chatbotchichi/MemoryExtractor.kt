@@ -8,6 +8,9 @@ object MemoryExtractor {
     const val TRIGGER_COUNT = 20
     const val WINDOW = 40
     const val MAX_FACTS = 5
+    /** 호출이 실패한 방은 이 시간 동안 다시 부르지 않는다. */
+    const val RETRY_AFTER_FAILURE_MS = 10 * 60 * 1000L
+    private const val KEY_FAILED_AT = "_failedAt"
     private const val MAX_TEXT = 200
 
     data class Extracted(val scope: MemoryScope, val person: String, val text: String)
@@ -51,11 +54,18 @@ object MemoryExtractor {
         generate: (String) -> String?
     ): Int {
         val state = readState(stateFile)
+        val failedAt = state.optJSONObject(KEY_FAILED_AT)?.takeIf { it.has(room) }?.optLong(room, 0L)
+        if (failedAt != null && now - failedAt < RETRY_AFTER_FAILURE_MS) return 0
         val lastTs = state.optLong(room, 0L)
-        val all = MessageLog.read(logDir, room)
-        if (all.count { it.incoming && it.timestamp > lastTs } < TRIGGER_COUNT) return 0
-        val window = all.takeLast(WINDOW)
-        val output = generate(buildPrompt(room, window)) ?: return 0
+        if (MessageLog.readSince(logDir, room, lastTs).count { it.incoming } < TRIGGER_COUNT) return 0
+        val window = MessageLog.readLast(logDir, room, WINDOW)
+        val output = generate(buildPrompt(room, window))
+        if (output == null) {
+            val failed = state.optJSONObject(KEY_FAILED_AT) ?: JSONObject().also { state.put(KEY_FAILED_AT, it) }
+            failed.put(room, now)
+            writeState(stateFile, state)
+            return 0
+        }
         val senders = window.filter { it.incoming }.map { it.sender }.toSet()
         var added = 0
         for (f in parse(output, senders)) {
@@ -66,9 +76,14 @@ object MemoryExtractor {
             }
         }
         state.put(room, window.last().timestamp)
-        stateFile.parentFile?.mkdirs()
-        stateFile.writeText(state.toString())
+        state.optJSONObject(KEY_FAILED_AT)?.remove(room)
+        writeState(stateFile, state)
         return added
+    }
+
+    private fun writeState(file: File, state: JSONObject) {
+        file.parentFile?.mkdirs()
+        file.writeText(state.toString())
     }
 
     private fun readState(file: File): JSONObject =

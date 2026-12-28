@@ -78,7 +78,6 @@ object RoomStore {
         val json = readRoomJson(file, room, recoverCorruptFile = true) ?: JSONObject().put("room", room)
         block(json)
         file.writeText(json.toString())
-        AutoMemoryStore.refresh(context, room, json.toHistoryMessages())
     }
 
     private fun appendMessage(json: JSONObject, message: RoomHistoryMessage) {

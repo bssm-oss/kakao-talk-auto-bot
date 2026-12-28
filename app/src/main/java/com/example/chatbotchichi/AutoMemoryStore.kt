@@ -1,12 +1,11 @@
 package com.example.kakaotalkautobot
 
 import android.content.Context
-import org.json.JSONObject
 import java.util.Locale
 
 object AutoMemoryStore {
     private const val PREFS_NAME = "AutoMemoryPrefs"
-    private const val KEY_MEMORIES = "auto_memories"
+    private const val SUMMARY_LIMIT = 80
     private val urlRegex = Regex("""https?://[^\s]+""", RegexOption.IGNORE_CASE)
     private val keywordRegex = Regex("""[A-Za-z0-9가-힣._@-]{2,}""")
     private val stopwords = setOf(
@@ -15,41 +14,17 @@ object AutoMemoryStore {
         "the", "and", "for", "with", "this", "that", "from"
     )
 
-    fun refresh(context: Context, room: String, history: List<RoomHistoryMessage>) {
-        val normalizedRoom = room.trim()
-        if (normalizedRoom.isBlank()) return
-
-        val summary = buildSummary(history)
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val root = parseRoot(prefs)
-        if (summary.isBlank()) {
-            root.remove(normalizedRoom)
-        } else {
-            root.put(
-                normalizedRoom,
-                JSONObject()
-                    .put("summary", summary)
-                    .put("updatedAt", System.currentTimeMillis())
-            )
-        }
-        prefs.edit().putString(KEY_MEMORIES, root.toString()).apply()
-    }
-
+    /** 저장하지 않고 읽을 때 최근 기록(최대 80개)으로 계산한다. */
     fun getSummary(context: Context, room: String): String {
         val normalizedRoom = room.trim()
         if (normalizedRoom.isBlank()) return ""
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val root = parseRoot(prefs)
-        return root.optJSONObject(normalizedRoom)?.optString("summary", "").orEmpty()
+        return buildSummary(RoomStore.recentMessages(context, normalizedRoom, limit = SUMMARY_LIMIT))
     }
 
+    /** 예전 버전이 저장해 둔 요약 prefs 를 통째로 비운다. */
     fun clear(context: Context, room: String) {
-        val normalizedRoom = room.trim()
-        if (normalizedRoom.isBlank()) return
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val root = parseRoot(prefs)
-        root.remove(normalizedRoom)
-        prefs.edit().putString(KEY_MEMORIES, root.toString()).apply()
+        if (room.isBlank()) return
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().apply()
     }
 
     fun getPersonaHint(context: Context, room: String, displayName: String): String? {
@@ -168,13 +143,5 @@ object AutoMemoryStore {
                 java.net.URI(match.value).host?.removePrefix("www.")
             }.getOrNull()
         }.toList()
-    }
-
-    private fun parseRoot(prefs: android.content.SharedPreferences): JSONObject {
-        return try {
-            JSONObject(prefs.getString(KEY_MEMORIES, null).orEmpty().ifBlank { "{}" })
-        } catch (_: Exception) {
-            JSONObject()
-        }
     }
 }
