@@ -26,15 +26,6 @@ object LlmEngine {
 
     fun isRuntimeSupportedOnCurrentDevice(): Boolean = !isUnsupportedEmulator()
 
-    init {
-        try {
-            System.loadLibrary("litertlm_jni")
-            Log.i(TAG, "LiteRT-LM native library loaded")
-        } catch (e: UnsatisfiedLinkError) {
-            Log.e(TAG, "Failed to load LiteRT-LM JNI library", e)
-        }
-    }
-
     data class LlmConfig(
         val maxTokens: Int = 16,
         val temperature: Float = 0.2f,
@@ -75,6 +66,12 @@ object LlmEngine {
 
             Log.i(TAG, "Loading model: ${modelFile.name} (${modelInfo.sizeMb}MB)")
             try {
+                try {
+                    System.loadLibrary("litertlm_jni")
+                    Log.i(TAG, "LiteRT-LM native library loaded")
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.e(TAG, "Failed to load LiteRT-LM JNI library", e)
+                }
                 Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
                 val engineConfig = EngineConfig(
                     modelPath = modelFile.absolutePath,
