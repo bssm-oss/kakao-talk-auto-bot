@@ -93,9 +93,10 @@ class MemoryExtractorTest {
     fun run_retriesLaterWhenGenerationFails() {
         val (logDir, memDir, state) = dirs()
         for (i in 1..MemoryExtractor.TRIGGER_COUNT) log(logDir, "방", "민수", "메시지 $i", i.toLong())
-        assertEquals(0, MemoryExtractor.run(logDir, memDir, state, "방") { null })
+        assertEquals(0, MemoryExtractor.run(logDir, memDir, state, "방", now = 1_000L) { null })
         var calls = 0
-        assertEquals(1, MemoryExtractor.run(logDir, memDir, state, "방") { calls++; "ROOM: 다시 시도" })
+        val later = 1_000L + MemoryExtractor.RETRY_AFTER_FAILURE_MS
+        assertEquals(1, MemoryExtractor.run(logDir, memDir, state, "방", now = later) { calls++; "ROOM: 다시 시도" })
         assertEquals(1, calls)
     }
 
